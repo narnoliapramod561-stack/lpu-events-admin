@@ -686,7 +686,7 @@ serve(async (req: Request) => {
 
     // 4. Upload immutable revision objects to R2
     const IMMUTABLE_CACHE = "public, max-age=31536000, immutable";
-    const MANIFEST_CACHE = "public, max-age=60, s-maxage=60, stale-while-revalidate=300";
+    const MANIFEST_CACHE = "public, max-age=0, s-maxage=180, must-revalidate";
     const uploadedArtifacts: string[] = [];
     let totalBytes = 0;
 
@@ -873,6 +873,43 @@ serve(async (req: Request) => {
           }
         }
       } catch {}
+    }
+
+    // 9. Purge Cloudflare Edge CDN cache for manifest & homepage so campus sees updates immediately
+    const cfApiToken = Deno.env.get("CLOUDFLARE_API_TOKEN") || "";
+    if (cfApiToken) {
+      try {
+        let zoneId = Deno.env.get("CLOUDFLARE_ZONE_ID") || "";
+        if (!zoneId) {
+          const zRes = await fetch("https://api.cloudflare.com/client/v4/zones?name=lpuevents.live", {
+            headers: { "Authorization": `Bearer ${cfApiToken}` },
+          });
+          if (zRes.ok) {
+            const zJson = await zRes.json();
+            zoneId = zJson?.result?.[0]?.id || "";
+          }
+        }
+        if (zoneId) {
+          const publicR2Base = (Deno.env.get("R2_PUBLIC_URL") || "https://images.lpuevents.live").replace(/\/+$/, "");
+          await fetch(`https://api.cloudflare.com/client/v4/zones/${zoneId}/purge_cache`, {
+            method: "POST",
+            headers: {
+              "Authorization": `Bearer ${cfApiToken}`,
+              "Content-Type": "application/json",
+            },
+            body: JSON.stringify({
+              files: [
+                `${publicR2Base}/public-content/manifest.json`,
+                "https://lpuevents.live/",
+                "https://lpuevents.live/api/public/homepage",
+                "https://lpuevents.live/api/public/events",
+              ],
+            }),
+          });
+        }
+      } catch (purgeErr) {
+        console.warn("[SnapshotPublisher] Cloudflare zone cache purge notice:", purgeErr);
+      }
     }
 
     return new Response(

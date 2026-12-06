@@ -1,5 +1,5 @@
 import React from 'react';
-import { Menu, Moon, Sun } from 'lucide-react';
+import { LogOut, Menu, Moon, Sun } from 'lucide-react';
 
 export interface HeaderProps {
   title: string;
@@ -18,9 +18,9 @@ export const Header: React.FC<HeaderProps> = ({
   userEmail,
   displayName,
   roleDisplay,
-  badgeClass,
   darkMode,
   onToggleDarkMode,
+  onLogout,
   onToggleMobileMenu,
 }) => {
   const initialLetter = (displayName || userEmail || 'A').charAt(0).toUpperCase();
@@ -80,21 +80,13 @@ export const Header: React.FC<HeaderProps> = ({
           </button>
         )}
 
-        {/* User Identity Chip */}
+        {/* User Identity Avatar */}
         {(userEmail || displayName) && (
-          <div style={{
-            display: 'flex',
-            alignItems: 'center',
-            gap: '10px',
-            padding: '5px 14px',
-            borderRadius: 'var(--radius-full)',
-            backgroundColor: 'var(--bg-surface-raised)',
-            border: '1px solid var(--border-subtle)',
-            boxShadow: 'var(--shadow-sm)'
-          }}>
-            <div style={{
-              width: '30px',
-              height: '30px',
+          <div
+            title={userEmail || displayName}
+            style={{
+              width: '36px',
+              height: '36px',
               borderRadius: '50%',
               backgroundColor: 'var(--accent-primary)',
               color: '#ffffff',
@@ -102,20 +94,37 @@ export const Header: React.FC<HeaderProps> = ({
               alignItems: 'center',
               justifyContent: 'center',
               fontWeight: 700,
-              fontSize: '12px',
-              flexShrink: 0
-            }}>
-              {initialLetter}
-            </div>
-            <div style={{ display: 'flex', flexDirection: 'column', textAlign: 'left', maxWidth: '200px' }}>
-              <span style={{ fontSize: '12px', fontWeight: 700, color: 'var(--text-main)', lineHeight: 1.2, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} title={userEmail}>
-                {userEmail || displayName}
-              </span>
-              <span className={badgeClass} style={{ fontSize: '9.5px', fontWeight: 800, textTransform: 'uppercase', color: 'var(--accent-primary)', letterSpacing: '0.04em', lineHeight: 1, marginTop: '2px' }}>
-                {roleDisplay || 'ORGANIZER'}
-              </span>
-            </div>
+              fontSize: '14px',
+              flexShrink: 0,
+              boxShadow: 'var(--shadow-sm)'
+            }}
+          >
+            {initialLetter}
           </div>
+        )}
+
+        {onLogout && (
+          <button
+            type="button"
+            onClick={onLogout}
+            style={{
+              width: '36px',
+              height: '36px',
+              borderRadius: '50%',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              cursor: 'pointer',
+              border: '1px solid rgba(220, 38, 38, 0.25)',
+              backgroundColor: 'rgba(220, 38, 38, 0.08)',
+              color: '#dc2626',
+              flexShrink: 0
+            }}
+            title="Logout"
+            aria-label="Logout"
+          >
+            <LogOut size={16} />
+          </button>
         )}
       </div>
     </header>

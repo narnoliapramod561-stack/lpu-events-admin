@@ -1,11 +1,16 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { supabase, lpuClient } from '../../supabase';
+import { useAutoDismiss } from '../common/FeedbackBanner';
 
 export const AccessRequestsPanel: React.FC<{ onNavigateToApproved?: () => void }> = ({ onNavigateToApproved }) => {
   const [requests, setRequests] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
+  const clearError = useCallback(() => setError(''), []);
+  const clearSuccess = useCallback(() => setSuccess(''), []);
+  useAutoDismiss(error, clearError);
+  useAutoDismiss(success, clearSuccess);
   const [actionLoadingId, setActionLoadingId] = useState<string | null>(null);
   const [filter, setFilter] = useState<'PENDING' | 'APPROVED' | 'REJECTED' | 'ALL'>('PENDING');
 
@@ -128,8 +133,8 @@ export const AccessRequestsPanel: React.FC<{ onNavigateToApproved?: () => void }
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="flex flex-col md:flex-row justify-between items-start md:items-end gap-4">
-        <div>
+      <div className="flex flex-col lg:flex-row justify-between items-start lg:items-end gap-4">
+        <div className="min-w-0">
           <div className="flex items-center gap-2 mb-1">
             <span className="bg-[#ff6b00]/10 text-[#ff6b00] text-xs font-bold px-2.5 py-0.5 rounded-full border border-[#ff6b00]/20 uppercase">
               Security Governance
@@ -144,11 +149,11 @@ export const AccessRequestsPanel: React.FC<{ onNavigateToApproved?: () => void }
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-3">
+        <div className="flex flex-wrap lg:flex-nowrap items-center gap-2.5 shrink-0">
           {onNavigateToApproved && (
             <button
               onClick={onNavigateToApproved}
-              className="flex items-center gap-1.5 bg-white dark:bg-[#261812] border border-[#e2bfb0] dark:border-[#5a4136] text-[#261812] dark:text-[#ffede6] hover:bg-[#fee3d8] dark:hover:bg-[#3d2d26] px-4 py-2.5 rounded-lg text-xs font-bold shadow-sm transition-all"
+              className="flex items-center gap-1.5 bg-white dark:bg-[#261812] border border-[#e2bfb0] dark:border-[#5a4136] text-[#261812] dark:text-[#ffede6] hover:bg-[#fee3d8] dark:hover:bg-[#3d2d26] px-4 py-2 rounded-full text-xs font-bold shadow-xs transition-all whitespace-nowrap cursor-pointer"
             >
               <span className="material-symbols-outlined text-[16px]">badge</span>
               Approved Registry
@@ -157,7 +162,7 @@ export const AccessRequestsPanel: React.FC<{ onNavigateToApproved?: () => void }
 
           <button
             onClick={fetchRequests}
-            className="flex items-center gap-1.5 bg-white dark:bg-[#261812] border border-[#e2bfb0] dark:border-[#5a4136] text-[#261812] dark:text-[#ffede6] hover:bg-[#fee3d8] dark:hover:bg-[#3d2d26] px-4 py-2.5 rounded-lg text-xs font-bold shadow-sm transition-all"
+            className="flex items-center gap-1.5 bg-white dark:bg-[#261812] border border-[#e2bfb0] dark:border-[#5a4136] text-[#261812] dark:text-[#ffede6] hover:bg-[#fee3d8] dark:hover:bg-[#3d2d26] px-4 py-2 rounded-full text-xs font-bold shadow-xs transition-all whitespace-nowrap cursor-pointer"
           >
             <span className="material-symbols-outlined text-[16px]">refresh</span>
             Refresh
@@ -165,9 +170,9 @@ export const AccessRequestsPanel: React.FC<{ onNavigateToApproved?: () => void }
 
           <button
             onClick={() => setShowAddModal(true)}
-            className="flex items-center gap-2 bg-[#ff6b00] hover:bg-[#a04100] text-white px-5 py-2.5 rounded-lg text-xs font-bold shadow-sm transition-all"
+            className="flex items-center gap-1.5 bg-[#ff6b00] hover:bg-[#a04100] text-white px-5 py-2 rounded-full text-xs font-bold shadow-sm transition-all whitespace-nowrap cursor-pointer"
           >
-            <span className="material-symbols-outlined text-[18px]">person_add</span>
+            <span className="material-symbols-outlined text-[17px]">person_add</span>
             Add Organizer Manually
           </button>
         </div>

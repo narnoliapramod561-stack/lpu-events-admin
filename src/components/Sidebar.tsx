@@ -10,6 +10,7 @@ import {
   Sliders,
   FileSpreadsheet,
   Activity,
+  Clock,
   LogOut
 } from 'lucide-react';
 import { LpuLogo } from './common/LpuLogo';
@@ -18,6 +19,7 @@ export type AdminTab =
   // Organizer Tabs
   | 'org-dashboard'
   | 'org-create-event'
+  | 'org-pending-events'
   | 'org-active-events'
   | 'org-past-events'
   | 'org-workspace'
@@ -103,6 +105,14 @@ export const Sidebar: React.FC<SidebarProps> = ({
               >
                 <PlusCircle size={17} />
                 <span>Create New Event</span>
+              </button>
+
+              <button
+                className={`admin-nav-item ${activeTab === 'org-pending-events' ? 'active' : ''}`}
+                onClick={() => handleTabClick('org-pending-events')}
+              >
+                <Clock size={17} />
+                <span>Pending Approval</span>
               </button>
 
               <button

@@ -5,11 +5,12 @@ import { PlatformMaintenanceConfig, parsePlatformMaintenanceConfig } from '../..
 
 export const DashboardOverview: React.FC<{ onNavigate: (tab: any) => void }> = ({ onNavigate }) => {
   const [stats, setStats] = useState({
-    totalEvents: 0,
-    publishedEvents: 0,
+    liveEvents: 0,
     trendingEvents: 0,
     featuredEvents: 0,
-    pendingAccessRequests: 0
+    pendingAccessRequests: 0,
+    pendingApprovals: 0,
+    heroCarouselSlides: 0
   });
   const [pendingRequests, setPendingRequests] = useState<any[]>([]);
   const [maintConfig, setMaintConfig] = useState<PlatformMaintenanceConfig | null>(null);
@@ -18,20 +19,25 @@ export const DashboardOverview: React.FC<{ onNavigate: (tab: any) => void }> = (
   useEffect(() => {
     const fetchDashboardMetrics = async () => {
       try {
+        const nowIso = new Date().toISOString();
         const [
-          { count: totalCount },
-          { count: pubCount },
+          { count: liveCount },
           { count: trendCount },
           { count: featCount },
           { count: pendingReqCount },
+          { count: pendingEvtCount },
+          { count: pendingEditCount },
+          { count: carouselCount },
           { data: recentReqs },
           { data: maintSetting }
         ] = await Promise.all([
-          supabase.from('events').select('id', { count: 'exact', head: true }),
-          supabase.from('events').select('id', { count: 'exact', head: true }).eq('status', 'PUBLISHED'),
+          supabase.from('events').select('id', { count: 'exact', head: true }).eq('status', 'PUBLISHED').gte('end_at', nowIso),
           supabase.from('trending_events').select('event_id', { count: 'exact', head: true }),
           supabase.from('featured_events').select('event_id', { count: 'exact', head: true }),
           supabase.from('organizer_access_requests').select('id', { count: 'exact', head: true }).eq('status', 'PENDING'),
+          supabase.from('events').select('id', { count: 'exact', head: true }).eq('status', 'PENDING_SUPER_ADMIN'),
+          supabase.from('event_edit_requests').select('id', { count: 'exact', head: true }).eq('status', 'PENDING_SUPER_ADMIN'),
+          supabase.from('carousel_items').select('id', { count: 'exact', head: true }).eq('is_active', true),
           supabase
             .from('organizer_access_requests')
             .select('id, organization_name, created_at, status, admin_users!admin_user_id(email, display_name)')
@@ -46,11 +52,12 @@ export const DashboardOverview: React.FC<{ onNavigate: (tab: any) => void }> = (
         ]);
 
         setStats({
-          totalEvents: totalCount || 0,
-          publishedEvents: pubCount || 0,
+          liveEvents: liveCount || 0,
           trendingEvents: trendCount || 0,
           featuredEvents: featCount || 0,
-          pendingAccessRequests: pendingReqCount || 0
+          pendingAccessRequests: pendingReqCount || 0,
+          pendingApprovals: (pendingEvtCount || 0) + (pendingEditCount || 0),
+          heroCarouselSlides: carouselCount || 0
         });
 
         if (recentReqs) {
@@ -83,19 +90,12 @@ export const DashboardOverview: React.FC<{ onNavigate: (tab: any) => void }> = (
 
   const metrics = [
     { 
-      title: 'Total Events', 
-      count: `${stats.totalEvents}`, 
-      change: 'Database Inventory', 
-      icon: 'event_note', 
-      positive: true,
-      onClick: () => onNavigate('manage-events')
-    },
-    { 
-      title: 'Published Events', 
-      count: `${stats.publishedEvents}`, 
+      title: 'Live Events', 
+      count: `${stats.liveEvents}`, 
       change: 'Live on Student Web', 
-      icon: 'public',
-      onClick: () => onNavigate('manage-events')
+      icon: 'public', 
+      positive: true,
+      onClick: () => onNavigate('all-events')
     },
     { 
       title: 'Access Requests', 
@@ -106,11 +106,19 @@ export const DashboardOverview: React.FC<{ onNavigate: (tab: any) => void }> = (
       onClick: () => onNavigate('access-requests')
     },
     { 
-      title: 'Featured Events', 
-      count: `${stats.featuredEvents}`, 
-      change: 'Spotlight on Homepage', 
-      icon: 'star',
-      onClick: () => onNavigate('featured-events')
+      title: 'Pending Approvals', 
+      count: `${stats.pendingApprovals}`, 
+      change: 'Events & Edits Awaiting Review', 
+      icon: 'approval', 
+      highlight: stats.pendingApprovals > 0,
+      onClick: () => onNavigate('pending-approvals')
+    },
+    { 
+      title: 'Hero Carousel', 
+      count: `${stats.heroCarouselSlides}`, 
+      change: 'Active Homepage Slides', 
+      icon: 'view_carousel',
+      onClick: () => onNavigate('hero-carousel')
     }
   ];
 
@@ -202,7 +210,7 @@ export const DashboardOverview: React.FC<{ onNavigate: (tab: any) => void }> = (
       {/* Complex Content Split */}
       <div className="grid grid-cols-1 xl:grid-cols-3 gap-6">
         {/* Attention Needed Column */}
-        <div className="xl:col-span-2 bg-white dark:bg-[#261812] border border-[#e2bfb0] dark:border-[#5a4136] rounded-2xl p-6 shadow-xs flex flex-col h-[480px]">
+        <div className="xl:col-span-2 bg-white dark:bg-[#261812] border border-[#e2bfb0] dark:border-[#5a4136] rounded-2xl p-6 shadow-xs flex flex-col min-h-[480px]">
           <div className="flex justify-between items-center pb-4 border-b border-[#e2bfb0] dark:border-[#5a4136] mb-6">
             <div className="flex items-center gap-2">
               <span className="material-symbols-outlined text-[#ff6b00]">warning</span>
@@ -257,15 +265,18 @@ export const DashboardOverview: React.FC<{ onNavigate: (tab: any) => void }> = (
         </div>
 
         {/* Content Status Glassmorphism Card */}
-        <div className="bg-white dark:bg-[#261812] border border-[#e2bfb0] dark:border-[#5a4136] rounded-2xl p-6 shadow-xs flex flex-col justify-between h-[480px]">
+        <div className="bg-white dark:bg-[#261812] border border-[#e2bfb0] dark:border-[#5a4136] rounded-2xl p-6 shadow-xs flex flex-col justify-between min-h-[480px]">
           <div>
             <h3 className="text-lg font-bold font-['Outfit'] text-[#261812] dark:text-[#ffede6] pb-4 border-b border-[#e2bfb0] dark:border-[#5a4136]">Content Status</h3>
             
             <div className="space-y-4 mt-4">
               {/* Featured Events Metric */}
-              <div className="bg-[#fff8f6] dark:bg-[#1a120e] rounded-xl p-4 border border-[#e2bfb0] dark:border-[#5a4136]">
+              <div
+                onClick={() => onNavigate('featured-events')}
+                className="bg-[#fff8f6] dark:bg-[#1a120e] rounded-xl p-4 border border-[#e2bfb0] dark:border-[#5a4136] hover:border-[#ff6b00] transition-colors cursor-pointer group"
+              >
                 <div className="flex justify-between items-center mb-1">
-                  <span className="text-xs font-semibold text-[#5a4136] dark:text-[#ffb693] flex items-center gap-1.5">
+                  <span className="text-xs font-semibold text-[#5a4136] dark:text-[#ffb693] flex items-center gap-1.5 group-hover:text-[#ff6b00] transition-colors">
                     <span className="material-symbols-outlined text-[16px]">star</span> Featured Events
                   </span>
                   <span className="text-[11px] font-bold bg-white dark:bg-[#261812] px-2 py-0.5 rounded border border-[#e2bfb0] dark:border-[#5a4136]">Max 5</span>
@@ -296,21 +307,6 @@ export const DashboardOverview: React.FC<{ onNavigate: (tab: any) => void }> = (
                 </div>
                 <div className="text-2xl font-bold font-['Outfit'] text-[#261812] dark:text-[#ffede6]">
                   {stats.trendingEvents} <span className="text-sm font-normal text-[#5a4136] dark:text-[#ffb693]">Marked</span>
-                </div>
-              </div>
-
-              {/* Featured Spotlight Metric */}
-              <div className="bg-[#fff8f6] dark:bg-[#1a120e] rounded-xl p-4 border border-[#e2bfb0] dark:border-[#5a4136]">
-                <div className="flex justify-between items-center mb-1">
-                  <span className="text-xs font-semibold text-[#5a4136] dark:text-[#ffb693] flex items-center gap-1.5">
-                    <span className="material-symbols-outlined text-[16px]">star</span> Featured Spotlight
-                  </span>
-                </div>
-                <div className="text-2xl font-bold font-['Outfit'] text-[#261812] dark:text-[#ffede6]">{stats.featuredEvents} <span className="text-sm font-normal text-[#5a4136] dark:text-[#ffb693]">Pinned</span></div>
-                <div className="flex gap-2 mt-3">
-                  <span className="bg-white dark:bg-[#261812] text-[11px] px-2 py-1 rounded border border-[#e2bfb0] dark:border-[#5a4136] flex items-center gap-1.5">
-                    <span className="w-1.5 h-1.5 rounded-full bg-amber-500" /> Spotlight
-                  </span>
                 </div>
               </div>
             </div>

@@ -21,6 +21,7 @@ import {
 import { EmptyState } from '../shell/EmptyState';
 import { LoadingSpinner } from '../shell/LoadingState';
 import { MaintenanceControlModal } from './MaintenanceControlModal';
+import { useAutoDismiss } from '../common/FeedbackBanner';
 
 interface GlobalSettingRecord {
   key: string;
@@ -36,6 +37,8 @@ export const SettingsPanel: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
+  useAutoDismiss(error, () => setError(''));
+  useAutoDismiss(success, () => setSuccess(''));
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<SettingCategory>('ALL');
   const [showMaintenanceModal, setShowMaintenanceModal] = useState(false);
@@ -321,15 +324,25 @@ export const SettingsPanel: React.FC = () => {
 
       {/* Feedback Alerts */}
       {error && (
-        <div className="p-4 rounded-xl bg-red-500/10 border border-red-500/20 text-red-600 dark:text-red-400 text-xs font-semibold flex items-center gap-2">
-          <AlertCircle size={16} />
-          <span>{error}</span>
+        <div className="p-4 rounded-xl bg-red-500/10 border border-red-500/20 text-red-600 dark:text-red-400 text-xs font-semibold flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <AlertCircle size={16} />
+            <span>{error}</span>
+          </div>
+          <button type="button" onClick={() => setError('')} aria-label="Close notification" className="hover:opacity-70">
+            <X size={15} />
+          </button>
         </div>
       )}
       {success && (
-        <div className="p-4 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-700 dark:text-emerald-400 text-xs font-semibold flex items-center gap-2">
-          <CheckCircle2 size={16} />
-          <span>{success}</span>
+        <div className="p-4 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-700 dark:text-emerald-400 text-xs font-semibold flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <CheckCircle2 size={16} />
+            <span>{success}</span>
+          </div>
+          <button type="button" onClick={() => setSuccess('')} aria-label="Close notification" className="hover:opacity-70">
+            <X size={15} />
+          </button>
         </div>
       )}
 

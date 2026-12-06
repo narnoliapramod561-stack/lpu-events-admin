@@ -7,6 +7,7 @@ export interface AdminProfile {
   display_name: string;
   email: string;
   is_super_admin: boolean;
+  is_head_admin?: boolean;
   org_id: string | null;
   org_name: string | null;
   org_role: string | null;
@@ -99,6 +100,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           try {
             sessionStorage.removeItem('lpu_organizer_active_tab');
             sessionStorage.removeItem('lpu_superadmin_active_tab');
+            sessionStorage.removeItem('lpu_headadmin_active_tab');
           } catch (e) {}
           trackAdminAction('auth_logout', { success: true });
         }
@@ -196,6 +198,15 @@ export function RequireSuperAdmin({ children, fallback }: { children: React.Reac
   if (loading) return <div>Loading Permissions...</div>;
   if (!profile?.is_super_admin) {
     return <>{fallback ?? <div style={{ color: 'red', padding: '20px' }}>Access Denied — Super Admin privileges required.</div>}</>;
+  }
+  return <>{children}</>;
+}
+
+export function RequireHeadAdmin({ children, fallback }: { children: React.ReactNode, fallback?: React.ReactNode }) {
+  const { profile, loading } = useAuth();
+  if (loading) return <div>Loading Permissions...</div>;
+  if (!profile?.is_head_admin) {
+    return <>{fallback ?? <div style={{ color: 'red', padding: '20px' }}>Access Denied — Head Admin privileges required.</div>}</>;
   }
   return <>{children}</>;
 }

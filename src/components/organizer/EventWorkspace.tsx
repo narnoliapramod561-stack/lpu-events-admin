@@ -9,9 +9,11 @@ import {
   XCircle, 
   ExternalLink, 
   AlertTriangle, 
-  CheckCircle2 
+  CheckCircle2,
+  X
 } from 'lucide-react';
 import { LoadingSpinner } from '../shell/LoadingState';
+import { useAutoDismiss } from '../common/FeedbackBanner';
 
 interface EventWorkspaceProps {
   eventId: string;
@@ -29,6 +31,8 @@ export const EventWorkspace: React.FC<EventWorkspaceProps> = ({ eventId, onBack 
   const [showCancelDialog, setShowCancelDialog] = useState(false);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
+  useAutoDismiss(error, () => setError(''));
+  useAutoDismiss(success, () => setSuccess(''));
 
   const fetchEvent = async () => {
     setLoading(true);
@@ -147,15 +151,25 @@ export const EventWorkspace: React.FC<EventWorkspaceProps> = ({ eventId, onBack 
 
       {/* Feedback Messages */}
       {error && (
-        <div style={{ padding: '12px 16px', borderRadius: 'var(--radius-sm)', backgroundColor: 'var(--danger-subtle)', border: '1px solid rgba(239, 68, 68, 0.3)', color: 'var(--danger)', display: 'flex', alignItems: 'center', gap: '8px' }}>
-          <AlertTriangle size={16} />
-          <span>{error}</span>
+        <div style={{ padding: '12px 16px', borderRadius: 'var(--radius-sm)', backgroundColor: 'var(--danger-subtle)', border: '1px solid rgba(239, 68, 68, 0.3)', color: 'var(--danger)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+            <AlertTriangle size={16} />
+            <span>{error}</span>
+          </div>
+          <button type="button" onClick={() => setError('')} aria-label="Close notification" style={{ background: 'none', border: 'none', color: 'inherit', cursor: 'pointer', padding: '2px', display: 'flex', opacity: 0.75 }}>
+            <X size={16} />
+          </button>
         </div>
       )}
       {success && (
-        <div style={{ padding: '12px 16px', borderRadius: 'var(--radius-sm)', backgroundColor: 'var(--success-subtle)', border: '1px solid rgba(16, 185, 129, 0.3)', color: 'var(--success)', display: 'flex', alignItems: 'center', gap: '8px' }}>
-          <CheckCircle2 size={16} />
-          <span>{success}</span>
+        <div style={{ padding: '12px 16px', borderRadius: 'var(--radius-sm)', backgroundColor: 'var(--success-subtle)', border: '1px solid rgba(16, 185, 129, 0.3)', color: 'var(--success)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+            <CheckCircle2 size={16} />
+            <span>{success}</span>
+          </div>
+          <button type="button" onClick={() => setSuccess('')} aria-label="Close notification" style={{ background: 'none', border: 'none', color: 'inherit', cursor: 'pointer', padding: '2px', display: 'flex', opacity: 0.75 }}>
+            <X size={16} />
+          </button>
         </div>
       )}
 
@@ -199,14 +213,6 @@ export const EventWorkspace: React.FC<EventWorkspaceProps> = ({ eventId, onBack 
                           {event.pricing_type === 'FREE' ? 'FREE' : `₹${event.price_amount}`}
                         </span>
                       </td>
-                    </tr>
-                    <tr>
-                      <td style={{ color: 'var(--text-dim)', fontWeight: 600 }}>Format</td>
-                      <td>{event.registration_format || 'Individual'}</td>
-                    </tr>
-                    <tr>
-                      <td style={{ color: 'var(--text-dim)', fontWeight: 600 }}>Capacity Limit</td>
-                      <td>{event.capacity_limit ? `${event.capacity_limit} Participants` : 'Unlimited Open Admission'}</td>
                     </tr>
                   </tbody>
                 </table>
@@ -255,23 +261,16 @@ export const EventWorkspace: React.FC<EventWorkspaceProps> = ({ eventId, onBack 
           {/* Card: Canonical Event QR Code */}
           <EventQrCard eventId={event.id} eventName={event.name} />
 
-          {/* Card: Engagement & Capacity */}
+          {/* Card: Engagement */}
           <div className="card-box">
             <div className="card-box-header">
-              <h3 className="card-box-title">Engagement & Capacity</h3>
+              <h3 className="card-box-title">Engagement</h3>
             </div>
             <div className="card-box-body" style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                 <span style={{ fontSize: '13px', color: 'var(--text-muted)' }}>Student Pageviews</span>
                 <span className="font-heading" style={{ fontSize: '24px', fontWeight: 800, color: 'var(--accent-primary)' }}>
                   {(event.view_count || 0).toLocaleString()}
-                </span>
-              </div>
-
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                <span style={{ fontSize: '13px', color: 'var(--text-muted)' }}>Total Capacity</span>
-                <span style={{ fontSize: '14px', fontWeight: 600, color: 'var(--text-main)' }}>
-                  {event.capacity_limit || 'Open Access'}
                 </span>
               </div>
             </div>

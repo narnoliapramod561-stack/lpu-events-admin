@@ -251,13 +251,26 @@ export async function buildSnapshotRevisionPayloads(
     revision,
     generated_at,
     categories: categories.categories,
-    carousel: (rawCarousel || []).filter((c: any) => c.is_active).map((c: any) => ({
-      ...c,
-      events: singleRel(c.events),
-      media_assets: singleRel(c.media_assets),
-    })),
-    featured: (rawFeatured || []).map((f: any) => singleRel(f.events)).filter(Boolean),
-    trending: (rawTrending || []).map((t: any) => singleRel(t.events)).filter(Boolean),
+    carousel: (rawCarousel || [])
+      .filter((c: any) => {
+        if (!c.is_active) return false;
+        if (c.item_type === 'EVENT') {
+          const evt = singleRel(c.events);
+          return evt && evt.status === 'PUBLISHED';
+        }
+        return true;
+      })
+      .map((c: any) => ({
+        ...c,
+        events: singleRel(c.events),
+        media_assets: singleRel(c.media_assets),
+      })),
+    featured: (rawFeatured || [])
+      .map((f: any) => singleRel(f.events))
+      .filter((e: any) => e && e.status === 'PUBLISHED'),
+    trending: (rawTrending || [])
+      .map((t: any) => singleRel(t.events))
+      .filter((e: any) => e && e.status === 'PUBLISHED'),
     settings: filteredSettings,
     events: homepageEvents.map((e: any) => ({
       ...e,
@@ -287,14 +300,12 @@ export async function buildSnapshotRevisionPayloads(
       categories: `revisions/${revision}/categories.json`,
       event_details_dir: `revisions/${revision}/event-details`,
       archive_catalogue: `revisions/${revision}/archive-catalogue.json`,
-      ads: `revisions/${revision}/ads-manifest.json`,
     },
     meta: {
       active_event_count: compactEvents.length,
       past_event_count: 0,
       category_count: categories.total_count,
       carousel_count: homepage.carousel.length,
-      ad_count: 0,
       db_resource_versions: dbVersions,
       db_version_fingerprint: calculateVersionFingerprint(dbVersions),
     },

@@ -1,7 +1,4 @@
-import React, { useState, useEffect } from 'react';
-import { supabase } from '../../supabase';
-import { MaintenanceControlModal } from '../superadmin/MaintenanceControlModal';
-import { PlatformMaintenanceConfig, parsePlatformMaintenanceConfig } from '../../shared/types';
+import React from 'react';
 
 interface HeaderProps {
   activeTab: string;
@@ -24,46 +21,7 @@ export const AdminHeader: React.FC<HeaderProps> = ({
   onToggleMobileMenu,
 }) => {
   const [userMenuOpen, setUserMenuOpen] = React.useState(false);
-  const [maintenanceModalOpen, setMaintenanceModalOpen] = useState(false);
-  const [maintenanceConfig, setMaintenanceConfig] = useState<PlatformMaintenanceConfig | null>(null);
   const menuRef = React.useRef<HTMLDivElement>(null);
-
-  // Fetch current maintenance status and subscribe to changes
-  useEffect(() => {
-    let isMounted = true;
-    const fetchStatus = async () => {
-      try {
-        const { data } = await supabase
-          .from('global_settings')
-          .select('value')
-          .eq('key', 'platform_maintenance_mode')
-          .maybeSingle();
-
-        if (isMounted && data) {
-          setMaintenanceConfig(parsePlatformMaintenanceConfig(data.value));
-        }
-      } catch (e) {
-        console.error('Failed to fetch maintenance status in header:', e);
-      }
-    };
-
-    fetchStatus();
-
-    const handleCustomUpdate = (e: Event) => {
-      const custom = e as CustomEvent<PlatformMaintenanceConfig>;
-      if (custom.detail) {
-        setMaintenanceConfig(custom.detail);
-      } else {
-        fetchStatus();
-      }
-    };
-
-    window.addEventListener('lpu:maintenance-updated', handleCustomUpdate);
-    return () => {
-      isMounted = false;
-      window.removeEventListener('lpu:maintenance-updated', handleCustomUpdate);
-    };
-  }, []);
 
   React.useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
@@ -82,6 +40,9 @@ export const AdminHeader: React.FC<HeaderProps> = ({
   const getTitle = () => {
     switch (activeTab) {
       case 'dashboard': return 'Dashboard';
+      case 'pending-approvals': return 'Pending Event Approvals';
+      case 'pending-changes': return 'Pending Event Changes Approvals';
+      case 'head-admins': return 'Head Admins';
       case 'access-requests': return 'Organizer Access Requests';
       case 'approved-organizers': return 'Approved Organizers Registry';
       case 'all-events':
@@ -126,32 +87,8 @@ export const AdminHeader: React.FC<HeaderProps> = ({
         <span className="text-lg font-bold font-['Outfit'] text-[#261812] dark:text-white">{getTitle()}</span>
       </div>
 
-      {/* Top Right: Mode Switcher + Account Chip with Logout Dropdown */}
+      {/* Top Right: Mode Switcher + Account Avatar + Logout */}
       <div className="flex items-center gap-2.5 sm:gap-3">
-        {/* Platform Maintenance Mode Super Admin Trigger */}
-        <button
-          type="button"
-          onClick={() => setMaintenanceModalOpen(true)}
-          className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold transition-all shadow-xs cursor-pointer border ${
-            maintenanceConfig?.enabled
-              ? 'bg-amber-500/15 border-amber-500/40 text-amber-700 dark:text-amber-400 hover:bg-amber-500/25 animate-pulse'
-              : 'hidden sm:flex bg-white/70 dark:bg-white/[0.04] border-[#e2bfb0] dark:border-white/10 text-[#5a4136] dark:text-[#aeaeb2] hover:text-[#261812] dark:hover:text-white hover:border-[#ff6b00]'
-          }`}
-          title={
-            maintenanceConfig?.enabled
-              ? 'Platform Maintenance Mode is currently ACTIVE on Student Website. Click to edit announcement or disable.'
-              : 'Platform Maintenance Mode: Live. Click to configure custom maintenance notice or schedule downtime.'
-          }
-        >
-          <span
-            className={`w-2 h-2 rounded-full shrink-0 ${
-              maintenanceConfig?.enabled ? 'bg-amber-500' : 'bg-emerald-500'
-            }`}
-          />
-          <span className="whitespace-nowrap">
-            {maintenanceConfig?.enabled ? 'Maintenance Active' : 'System: Live'}
-          </span>
-        </button>
 
         {onToggleDarkMode && (
           <button
@@ -171,23 +108,10 @@ export const AdminHeader: React.FC<HeaderProps> = ({
             <button
               type="button"
               onClick={() => setUserMenuOpen(!userMenuOpen)}
-              className="flex items-center gap-2.5 px-3.5 py-1.5 rounded-full bg-[#fee3d8]/80 dark:bg-white/[0.04] border border-[#e2bfb0] dark:border-white/10 shadow-xs hover:bg-[#fee3d8] dark:hover:bg-white/10 transition-colors cursor-pointer text-left focus:outline-none"
+              className="w-9 h-9 rounded-full bg-[#ff6b00] text-white flex items-center justify-center font-bold text-sm shadow-sm hover:opacity-90 transition-opacity cursor-pointer focus:outline-none"
               title="Account Options"
             >
-              <div className="w-8 h-8 rounded-full bg-[#ff6b00] text-white flex items-center justify-center font-bold text-xs shadow-sm shrink-0">
-                {initialLetter}
-              </div>
-              <div className="flex flex-col text-left max-w-[200px] sm:max-w-[260px]">
-                <span className="text-xs font-bold text-[#261812] dark:text-white truncate leading-tight" title={userEmail}>
-                  {userEmail || displayName}
-                </span>
-                <span className="text-[10px] font-extrabold uppercase text-[#ff6b00] tracking-wider leading-none mt-0.5">
-                  SUPER ADMIN
-                </span>
-              </div>
-              <span className={`material-symbols-outlined text-[18px] text-[#5a4136] dark:text-[#aeaeb2] transition-transform duration-200 ${userMenuOpen ? 'rotate-180' : ''}`}>
-                expand_more
-              </span>
+              {initialLetter}
             </button>
 
             {/* Dropdown Menu */}
@@ -217,17 +141,20 @@ export const AdminHeader: React.FC<HeaderProps> = ({
             )}
           </div>
         )}
+
+        {onLogout && (
+          <button
+            type="button"
+            onClick={onLogout}
+            className="w-9 h-9 rounded-full flex items-center justify-center border border-red-500/25 bg-red-500/10 text-red-600 dark:text-red-400 hover:bg-red-500/20 transition-colors cursor-pointer shadow-xs active:scale-95 shrink-0"
+            title="Logout"
+            aria-label="Logout"
+          >
+            <span className="material-symbols-outlined text-[18px]">logout</span>
+          </button>
+        )}
       </div>
 
-      {/* Super Admin Maintenance Control Modal */}
-      <MaintenanceControlModal
-        isOpen={maintenanceModalOpen}
-        onClose={() => setMaintenanceModalOpen(false)}
-        onUpdated={(cfg) => {
-          setMaintenanceConfig(cfg);
-          window.dispatchEvent(new CustomEvent('lpu:maintenance-updated', { detail: cfg }));
-        }}
-      />
     </header>
   );
 };

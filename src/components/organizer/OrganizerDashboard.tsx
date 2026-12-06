@@ -15,21 +15,25 @@ import {
   Clock,
   Link,
   Edit,
-  CheckCircle2,
-  X
+  CheckCircle2
 } from 'lucide-react';
 import { EmptyState } from '../shell/EmptyState';
 import { LoadingSpinner } from '../shell/LoadingState';
 import { getEventImage, resolveDefaultEventImage } from '../../utils/images';
 import { ProgressiveImage } from '../ProgressiveImage';
+import { StudentEventPreviewModal } from '../superadmin/StudentEventPreviewModal';
+import { mergeEditRequestToEvent } from '../common/AdminEventCard';
 import { getStudentEventUrl, formatEventTime, formatEventTimeRange } from '@lpu-events/shared';
 
 interface OrganizerDashboardProps {
   onSelectEvent: (eventId: string) => void;
   onCreateEventTrigger: () => void;
-  mode?: 'all' | 'active' | 'past';
+  mode?: 'all' | 'active' | 'past' | 'pending';
   initialStatusFilter?: 'ALL' | 'ACTIVE' | 'COMPLETED';
 }
+
+const INITIAL_VISIBLE_EVENTS = 9;
+const VIEW_MORE_STEP = 6;
 
 export const OrganizerDashboard: React.FC<OrganizerDashboardProps> = ({
   onSelectEvent,
@@ -46,6 +50,11 @@ export const OrganizerDashboard: React.FC<OrganizerDashboardProps> = ({
   const [statusFilter, setStatusFilter] = useState<'ALL' | 'ACTIVE' | 'COMPLETED'>(
     mode === 'active' ? 'ACTIVE' : mode === 'past' ? 'COMPLETED' : initialStatusFilter
   );
+  const [visibleCount, setVisibleCount] = useState(INITIAL_VISIBLE_EVENTS);
+
+  useEffect(() => {
+    setVisibleCount(INITIAL_VISIBLE_EVENTS);
+  }, [mode, searchQuery, statusFilter]);
 
   useEffect(() => {
     if (mode === 'active') setStatusFilter('ACTIVE');
@@ -58,22 +67,57 @@ export const OrganizerDashboard: React.FC<OrganizerDashboardProps> = ({
     setLoading(true);
     try {
       const nowIso = new Date().toISOString();
-      let query = supabase
-        .from('events')
-        .select('id, name, description, start_at, end_at, venue_name, registration_mode, pricing_type, price_amount, external_registration_url, registration_format, banner_media_id, cancellation_reason, media_assets:banner_media_id(id, object_key, bucket), status, view_count, category_id, subcategory_id, created_at, updated_at, categories(name), event_content_sections(id, section_type, title, content, sort_order)')
-        .eq('organization_id', profile.org_id);
+      if (mode === 'pending') {
+        const [evtRes, editRes] = await Promise.all([
+          supabase
+            .from('events')
+            .select('id, name, description, start_at, end_at, venue_name, registration_mode, pricing_type, price_amount, external_registration_url, registration_format, banner_media_id, cancellation_reason, rejection_reason, media_assets:banner_media_id(id, object_key, bucket), status, view_count, category_id, subcategory_id, organization_id, created_at, updated_at, organizations(id, name), categories(id, name), subcategories(id, name), event_content_sections(id, section_type, title, content, sort_order)')
+            .eq('organization_id', profile.org_id)
+            .in('status', ['PENDING_SUPER_ADMIN', 'PENDING_HEAD_ADMIN'])
+            .order('created_at', { ascending: false })
+            .limit(200),
+          supabase
+            .from('event_edit_requests')
+            .select('id, event_id, proposed_payload, proposed_content_sections, status, created_at, organizations(id, name), events:event_id(id, name, description, start_at, end_at, venue_name, registration_mode, pricing_type, price_amount, external_registration_url, registration_format, banner_media_id, cancellation_reason, rejection_reason, media_assets:banner_media_id(id, object_key, bucket), status, view_count, category_id, subcategory_id, organization_id, created_at, updated_at, organizations(id, name), categories(id, name), subcategories(id, name), event_content_sections(id, section_type, title, content, sort_order))')
+            .eq('organization_id', profile.org_id)
+            .in('status', ['PENDING_SUPER_ADMIN', 'PENDING_HEAD_ADMIN'])
+            .order('created_at', { ascending: false })
+            .limit(200),
+        ]);
 
-      if (mode === 'past') {
-        query = query.or(`status.in.(COMPLETED,CANCELLED),end_at.lt.${nowIso}`).order('start_at', { ascending: false });
-      } else if (mode === 'active') {
-        query = query.eq('status', 'PUBLISHED').gte('end_at', nowIso).order('start_at', { ascending: true });
+        if (evtRes.error) throw evtRes.error;
+        if (editRes.error) throw editRes.error;
+
+        const mappedEdits = (editRes.data || []).map((req: any) => ({
+          ...mergeEditRequestToEvent(req),
+          status: req.status,
+          created_at: req.created_at,
+          _isEditRequest: true,
+          _editRequestId: req.id,
+        }));
+
+        const combined = [...(evtRes.data || []), ...mappedEdits].sort(
+          (a, b) => new Date(b.created_at || 0).getTime() - new Date(a.created_at || 0).getTime()
+        );
+        setEvents(combined);
       } else {
-        query = query.order('start_at', { ascending: false });
-      }
+        let query = supabase
+          .from('events')
+          .select('id, name, description, start_at, end_at, venue_name, registration_mode, pricing_type, price_amount, external_registration_url, registration_format, banner_media_id, cancellation_reason, rejection_reason, media_assets:banner_media_id(id, object_key, bucket), status, view_count, category_id, subcategory_id, organization_id, created_at, updated_at, organizations(id, name), categories(id, name), subcategories(id, name), event_content_sections(id, section_type, title, content, sort_order)')
+          .eq('organization_id', profile.org_id);
 
-      const { data, error } = await query.limit(200);
-      if (error) throw error;
-      setEvents(data || []);
+        if (mode === 'past') {
+          query = query.or(`status.in.(COMPLETED,CANCELLED),end_at.lt.${nowIso}`).order('start_at', { ascending: false });
+        } else if (mode === 'active') {
+          query = query.eq('status', 'PUBLISHED').gte('end_at', nowIso).order('start_at', { ascending: true });
+        } else {
+          query = query.order('start_at', { ascending: false });
+        }
+
+        const { data, error } = await query.limit(200);
+        if (error) throw error;
+        setEvents(data || []);
+      }
     } catch (err) {
       console.error('Failed to load organizer events:', err);
     } finally {
@@ -115,10 +159,12 @@ export const OrganizerDashboard: React.FC<OrganizerDashboardProps> = ({
       const endTimestamp = new Date(evt.end_at).getTime();
       const isEvtActive = endTimestamp >= curTime && evt.status === 'PUBLISHED';
       const isEvtPast = evt.status === 'COMPLETED' || evt.status === 'CANCELLED' || (evt.status === 'PUBLISHED' && endTimestamp < curTime);
+      const isEvtPending = evt.status === 'PENDING_SUPER_ADMIN' || evt.status === 'PENDING_HEAD_ADMIN';
 
       // Strict mode checks
       if (mode === 'active' && !isEvtActive) return false;
       if (mode === 'past' && !isEvtPast) return false;
+      if (mode === 'pending' && !isEvtPending) return false;
 
       // Tab filter check for general dashboard mode
       if (mode === 'all') {
@@ -142,12 +188,14 @@ export const OrganizerDashboard: React.FC<OrganizerDashboardProps> = ({
   const getHeaderTitle = () => {
     if (mode === 'active') return 'All Active Events';
     if (mode === 'past') return 'Past Events Archive';
-    return `${profile?.org_name || 'Organization'} Dashboard`;
+    if (mode === 'pending') return 'Pending Approval';
+    return 'Welcome back admin';
   };
 
   const getHeaderDescription = () => {
     if (mode === 'active') return 'Visual banner showcase of live and upcoming events published by your club.';
     if (mode === 'past') return 'Archive of completed events and student view records.';
+    if (mode === 'pending') return 'Events submitted by your club awaiting Super Admin or Head Admin approval.';
     return "Overview of your club's published events, student pageviews, and registrations.";
   };
 
@@ -164,12 +212,6 @@ export const OrganizerDashboard: React.FC<OrganizerDashboardProps> = ({
       {/* Header Banner */}
       <div className="page-header-row">
         <div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '4px' }}>
-            <span className={`badge ${mode === 'past' ? 'badge-purple' : 'badge-accent'}`}>
-              {mode === 'past' ? 'ARCHIVE' : mode === 'active' ? 'LIVE & UPCOMING' : 'CLUB WORKSPACE'}
-            </span>
-            <span style={{ fontSize: '12px', color: 'var(--text-dim)' }}>ID: {profile?.org_id?.slice(0, 8)}...</span>
-          </div>
           <h2 className="page-title">
             {getHeaderTitle()}
           </h2>
@@ -242,7 +284,7 @@ export const OrganizerDashboard: React.FC<OrganizerDashboardProps> = ({
               <Search size={15} className="search-input-icon" />
               <input
                 type="text"
-                placeholder={`Search ${mode === 'past' ? 'past' : 'active'} events by title, venue...`}
+                placeholder={`Search ${mode === 'past' ? 'past' : mode === 'pending' ? 'pending' : 'active'} events by title, venue...`}
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 className="form-input search-input"
@@ -250,34 +292,38 @@ export const OrganizerDashboard: React.FC<OrganizerDashboardProps> = ({
               />
             </div>
             <div style={{ fontSize: '13px', fontWeight: 600, color: 'var(--text-dim)' }}>
-              Showing <strong style={{ color: 'var(--accent-primary)' }}>{filteredEvents.length}</strong> {mode === 'past' ? 'past' : 'active'} events
+              Showing <strong style={{ color: 'var(--accent-primary)' }}>{Math.min(visibleCount, filteredEvents.length)}</strong> of {filteredEvents.length} {mode === 'past' ? 'past' : mode === 'pending' ? 'pending' : 'active'} events
             </div>
           </div>
 
           {/* Loading / Empty / Visual Banner Cards Grid */}
           {loading ? (
-            <LoadingSpinner message={`Fetching ${mode === 'past' ? 'past' : 'active'} event banners...`} />
+            <LoadingSpinner message={`Fetching ${mode === 'past' ? 'past' : mode === 'pending' ? 'pending' : 'active'} event banners...`} />
           ) : filteredEvents.length === 0 ? (
             <EmptyState
-              title={mode === 'past' ? 'No Past Events Found' : 'No Active Events Found'}
-              description={searchQuery ? 'No events match your current filter query.' : mode === 'past' ? 'Your club has no archived past events.' : 'You have no live active events published yet.'}
-              actionLabel={mode === 'active' && !searchQuery ? '+ Create New Event' : undefined}
-              onAction={mode === 'active' && !searchQuery ? onCreateEventTrigger : undefined}
+              title={mode === 'past' ? 'No Past Events Found' : mode === 'pending' ? 'No Pending Events' : 'No Active Events Found'}
+              description={searchQuery ? 'No events match your current filter query.' : mode === 'past' ? 'Your club has no archived past events.' : mode === 'pending' ? 'You have no events currently awaiting approval.' : 'You have no live active events published yet.'}
+              actionLabel={(mode === 'active' || mode === 'pending') && !searchQuery ? '+ Create New Event' : undefined}
+              onAction={(mode === 'active' || mode === 'pending') && !searchQuery ? onCreateEventTrigger : undefined}
             />
           ) : (
+            <>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(320px, 1fr))', gap: '20px' }}>
-              {filteredEvents.map((evt) => {
+              {filteredEvents.slice(0, visibleCount).map((evt) => {
                 const start = new Date(evt.start_at);
                 const end = new Date(evt.end_at);
                 const isCancelled = evt.status === 'CANCELLED';
+                const isRejected = evt.status === 'REJECTED';
+                const isPendingSuper = evt.status === 'PENDING_SUPER_ADMIN';
+                const isPendingHead = evt.status === 'PENDING_HEAD_ADMIN';
                 const isLive = !isCancelled && start <= now && end >= now && evt.status === 'PUBLISHED';
                 const isUpcoming = !isCancelled && start > now && evt.status === 'PUBLISHED';
-                const isEnded = !isCancelled && (end < now || evt.status === 'COMPLETED');
+                const isEnded = !isCancelled && !isRejected && !isPendingSuper && !isPendingHead && (end < now || evt.status === 'COMPLETED');
                 const bannerUrl = getEventImage(evt, 'event-card');
 
                 return (
                   <div
-                    key={evt.id}
+                    key={evt._editRequestId ? `edit-${evt._editRequestId}` : evt.id}
                     className="card-box"
                     style={{
                       padding: 0,
@@ -314,6 +360,21 @@ export const OrganizerDashboard: React.FC<OrganizerDashboardProps> = ({
                         {isCancelled && (
                           <span className="badge badge-danger" style={{ padding: '2px 8px', fontSize: '10px', fontWeight: 800 }}>
                             CANCELLED
+                          </span>
+                        )}
+                        {isPendingSuper && (
+                          <span className="badge" style={{ padding: '2px 8px', fontSize: '10px', fontWeight: 800, backgroundColor: 'rgba(217,119,6,0.9)', color: '#fff' }}>
+                            {evt._isEditRequest ? 'EDIT · PENDING SUPER ADMIN' : 'PENDING SUPER ADMIN'}
+                          </span>
+                        )}
+                        {isPendingHead && (
+                          <span className="badge" style={{ padding: '2px 8px', fontSize: '10px', fontWeight: 800, backgroundColor: 'rgba(234,88,12,0.9)', color: '#fff' }}>
+                            {evt._isEditRequest ? 'EDIT · PENDING HEAD ADMIN' : 'PENDING HEAD ADMIN'}
+                          </span>
+                        )}
+                        {isRejected && (
+                          <span className="badge badge-danger" style={{ padding: '2px 8px', fontSize: '10px', fontWeight: 800 }}>
+                            REJECTED
                           </span>
                         )}
                         {isLive && (
@@ -357,6 +418,11 @@ export const OrganizerDashboard: React.FC<OrganizerDashboardProps> = ({
                         <p style={{ fontSize: '12px', color: 'var(--text-dim)', margin: 0, overflow: 'hidden', textOverflow: 'ellipsis', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical' }}>
                           {evt.description || 'No description provided.'}
                         </p>
+                        {isRejected && evt.rejection_reason && (
+                          <div style={{ marginTop: '6px', padding: '8px 10px', borderRadius: '8px', backgroundColor: 'rgba(220,38,38,0.1)', color: '#ef4444', fontSize: '11px', fontWeight: 600 }}>
+                            Rejection Reason: {evt.rejection_reason}
+                          </div>
+                        )}
                       </div>
 
                       <div style={{ display: 'flex', flexDirection: 'column', gap: '6px', fontSize: '12px', color: 'var(--text-dim)', paddingTop: '10px', borderTop: '1px solid var(--border-subtle)' }}>
@@ -422,6 +488,19 @@ export const OrganizerDashboard: React.FC<OrganizerDashboardProps> = ({
                 );
               })}
             </div>
+            {filteredEvents.length > visibleCount && (
+              <div style={{ display: 'flex', justifyContent: 'center', marginTop: '24px' }}>
+                <button
+                  type="button"
+                  className="btn btn-accent"
+                  onClick={() => setVisibleCount((prev) => prev + VIEW_MORE_STEP)}
+                  style={{ fontSize: '13px', fontWeight: 700, padding: '10px 24px' }}
+                >
+                  View More ({Math.min(VIEW_MORE_STEP, filteredEvents.length - visibleCount)} more)
+                </button>
+              </div>
+            )}
+            </>
           )}
         </div>
       ) : (
@@ -477,6 +556,7 @@ export const OrganizerDashboard: React.FC<OrganizerDashboardProps> = ({
               onAction={!searchQuery ? onCreateEventTrigger : undefined}
             />
           ) : (
+            <>
             <div className="table-wrapper">
               <table className="modern-table">
                 <thead>
@@ -490,7 +570,7 @@ export const OrganizerDashboard: React.FC<OrganizerDashboardProps> = ({
                   </tr>
                 </thead>
                 <tbody>
-                  {filteredEvents.map((evt) => {
+                  {filteredEvents.slice(0, visibleCount).map((evt) => {
                     const isCancelled = evt.status === 'CANCELLED';
                     const isLive = !isCancelled && new Date(evt.end_at) >= now && evt.status === 'PUBLISHED';
                     const isPast = !isCancelled && (new Date(evt.end_at) < now || evt.status === 'COMPLETED');
@@ -564,67 +644,30 @@ export const OrganizerDashboard: React.FC<OrganizerDashboardProps> = ({
                 </tbody>
               </table>
             </div>
+            {filteredEvents.length > visibleCount && (
+              <div style={{ display: 'flex', justifyContent: 'center', marginTop: '18px' }}>
+                <button
+                  type="button"
+                  className="btn btn-accent"
+                  onClick={() => setVisibleCount((prev) => prev + VIEW_MORE_STEP)}
+                  style={{ fontSize: '13px', fontWeight: 700, padding: '10px 24px' }}
+                >
+                  View More ({Math.min(VIEW_MORE_STEP, filteredEvents.length - visibleCount)} more)
+                </button>
+              </div>
+            )}
+            </>
           )}
         </div>
       )}
 
-      {/* Preview Modal */}
-      {previewEvent && (
-        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white dark:bg-[#261812] border border-[#e2bfb0] dark:border-[#5a4136] rounded-2xl max-w-xl w-full max-h-[85vh] overflow-y-auto shadow-2xl overflow-hidden">
-            <div style={{ position: 'relative', height: '180px', width: '100%', overflow: 'hidden' }}>
-              <ProgressiveImage
-                src={getEventImage(previewEvent, 'admin-preview')}
-                fallbackSrc={resolveDefaultEventImage(previewEvent)}
-                alt={previewEvent.name}
-                ambientBackdrop
-                containerClassName="w-full h-full"
-                className="w-full h-full object-cover"
-              />
-              <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(to top, rgba(0,0,0,0.8), transparent)', pointerEvents: 'none', zIndex: 10 }} />
-              <button
-                onClick={() => setPreviewEvent(null)}
-                style={{ position: 'absolute', top: '12px', right: '12px', background: 'rgba(0,0,0,0.5)', color: '#fff', border: 'none', borderRadius: '50%', padding: '6px', cursor: 'pointer', zIndex: 20 }}
-              >
-                <X size={18} />
-              </button>
-              <div style={{ position: 'absolute', bottom: '12px', left: '16px', right: '16px', color: '#fff' }}>
-                <span className="badge badge-accent" style={{ fontSize: '10px' }}>{previewEvent.categories?.name || 'Category'}</span>
-                <h3 style={{ margin: '4px 0 0 0', fontSize: '18px', fontWeight: 800 }}>{previewEvent.name}</h3>
-              </div>
-            </div>
-
-            <div style={{ padding: '20px', display: 'flex', flexDirection: 'column', gap: '16px', fontSize: '13px' }}>
-              <div>
-                <strong style={{ display: 'block', marginBottom: '4px' }}>Description:</strong>
-                <p style={{ margin: 0, color: 'var(--text-dim)', lineHeight: 1.5 }}>{previewEvent.description || 'No description provided.'}</p>
-              </div>
-
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
-                <div style={{ padding: '10px', background: 'var(--bg-base)', borderRadius: '8px' }}>
-                  <span style={{ fontSize: '11px', color: 'var(--text-dim)' }}>Schedule</span>
-                  <div style={{ fontWeight: 600 }}>{new Date(previewEvent.start_at).toLocaleString()}</div>
-                </div>
-                <div style={{ padding: '10px', background: 'var(--bg-base)', borderRadius: '8px' }}>
-                  <span style={{ fontSize: '11px', color: 'var(--text-dim)' }}>Venue</span>
-                  <div style={{ fontWeight: 600 }}>{previewEvent.venue_name}</div>
-                </div>
-              </div>
-
-              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px', paddingTop: '10px', borderTop: '1px solid var(--border-subtle)' }}>
-                <button className="btn btn-ghost btn-sm" onClick={() => copyEventLink(previewEvent.id, previewEvent.name)}>
-                  <Link size={14} />
-                  <span>Copy Link</span>
-                </button>
-                <button className="btn btn-accent btn-sm" onClick={() => { const id = previewEvent.id; setPreviewEvent(null); onSelectEvent(id); }}>
-                  <Edit size={14} />
-                  <span>Manage in Cockpit</span>
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
+      {/* Student-Parity Event Details Preview Modal */}
+      <StudentEventPreviewModal
+        event={previewEvent}
+        onClose={() => setPreviewEvent(null)}
+        onCopyLink={copyEventLink}
+        onEditClick={onSelectEvent}
+      />
     </div>
   );
 };

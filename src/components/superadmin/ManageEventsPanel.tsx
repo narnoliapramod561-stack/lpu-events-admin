@@ -2,14 +2,17 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { supabase, lpuClient } from '../../supabase';
 import { getEventImage, resolveDefaultEventImage } from '../../utils/images';
 import { ProgressiveImage } from '../ProgressiveImage';
-import { EventQrCard } from '../organizer/EventQrCard';
-import { getStudentEventUrl, formatEventDateRange, formatEventTimeRange } from '@lpu-events/shared';
+import { StudentEventPreviewModal } from './StudentEventPreviewModal';
+import { getStudentEventUrl, formatEventTimeRange } from '@lpu-events/shared';
 
 interface ManageEventsPanelProps {
   mode?: 'active' | 'past' | 'all';
   onCreateClick: () => void;
   onEditClick?: (eventId: string) => void;
 }
+
+const INITIAL_VISIBLE_EVENTS = 9;
+const VIEW_MORE_STEP = 6;
 
 export const ManageEventsPanel: React.FC<ManageEventsPanelProps> = ({
   mode = 'active',
@@ -31,8 +34,13 @@ export const ManageEventsPanel: React.FC<ManageEventsPanelProps> = ({
   const [cancelReason, setCancelReason] = useState('');
   const [cancelLoading, setCancelLoading] = useState(false);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const [visibleCount, setVisibleCount] = useState(INITIAL_VISIBLE_EVENTS);
 
   const isPastMode = mode === 'past';
+
+  useEffect(() => {
+    setVisibleCount(INITIAL_VISIBLE_EVENTS);
+  }, [mode, search, categoryFilter, pricingFilter]);
 
   const fetchEventsAndTaxonomy = async () => {
     if (events.length === 0) {
@@ -424,7 +432,7 @@ export const ManageEventsPanel: React.FC<ManageEventsPanelProps> = ({
           </select>
 
           <span className="text-xs font-bold text-[#5a4136] dark:text-[#ffb693] whitespace-nowrap pl-2">
-            Showing <strong className="text-[#ff6b00]">{filteredEvents.length}</strong> events
+            Showing <strong className="text-[#ff6b00]">{Math.min(visibleCount, filteredEvents.length)}</strong> of {filteredEvents.length} events
           </span>
         </div>
       </div>
@@ -463,8 +471,9 @@ export const ManageEventsPanel: React.FC<ManageEventsPanelProps> = ({
         </div>
       ) : viewMode === 'grid' ? (
         /* Rich Visual Banner Card Grid (Default) */
+        <>
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {filteredEvents.map((evt) => {
+          {filteredEvents.slice(0, visibleCount).map((evt) => {
             const start = new Date(evt.start_at);
             const end = new Date(evt.end_at);
             const isCancelled = evt.status === 'CANCELLED';
@@ -668,6 +677,19 @@ export const ManageEventsPanel: React.FC<ManageEventsPanelProps> = ({
             );
           })}
         </div>
+        {filteredEvents.length > visibleCount && (
+          <div className="flex justify-center pt-2">
+            <button
+              type="button"
+              onClick={() => setVisibleCount((prev) => prev + VIEW_MORE_STEP)}
+              className="px-6 py-2.5 rounded-xl bg-[#ff6b00] hover:bg-[#a04100] text-white text-xs font-bold shadow-md transition-all cursor-pointer flex items-center gap-1.5"
+            >
+              <span>View More ({Math.min(VIEW_MORE_STEP, filteredEvents.length - visibleCount)} more)</span>
+              <span className="material-symbols-outlined text-[16px]">expand_more</span>
+            </button>
+          </div>
+        )}
+        </>
       ) : (
         /* Alternative Table View */
         <div className="bg-white dark:bg-[#261812] border border-[#e2bfb0] dark:border-[#5a4136] rounded-2xl shadow-sm overflow-hidden">
@@ -686,7 +708,7 @@ export const ManageEventsPanel: React.FC<ManageEventsPanelProps> = ({
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#e2bfb0]/60 dark:divide-[#5a4136]/60 text-xs">
-                {filteredEvents.map((evt) => {
+                {filteredEvents.slice(0, visibleCount).map((evt) => {
                   const start = new Date(evt.start_at);
                   const end = new Date(evt.end_at);
                   const isCancelled = evt.status === 'CANCELLED';
@@ -867,150 +889,28 @@ export const ManageEventsPanel: React.FC<ManageEventsPanelProps> = ({
               </tbody>
             </table>
           </div>
-        </div>
-      )}
-
-      {/* Preview Event Details Modal */}
-      {previewEvent && (
-        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4 animate-fadeIn">
-          <div className="bg-white dark:bg-[#261812] border border-[#e2bfb0] dark:border-[#5a4136] rounded-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto shadow-2xl overflow-hidden">
-            {/* Modal Banner Header Image */}
-            <div className="relative h-56 w-full overflow-hidden bg-[#fee3d8]">
-              <ProgressiveImage
-                src={getEventImage(previewEvent, 'admin-preview')}
-                fallbackSrc={resolveDefaultEventImage(previewEvent)}
-                alt={previewEvent.name}
-                ambientBackdrop
-                containerClassName="w-full h-full"
-                className="w-full h-full object-cover"
-              />
-              <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/30 to-transparent pointer-events-none" />
+          {filteredEvents.length > visibleCount && (
+            <div className="flex justify-center p-4 border-t border-[#e2bfb0]/60 dark:border-[#5a4136]/60">
               <button
-                onClick={() => setPreviewEvent(null)}
-                className="absolute top-4 right-4 p-2 rounded-full bg-black/50 text-white hover:bg-black/80 transition-colors cursor-pointer"
+                type="button"
+                onClick={() => setVisibleCount((prev) => prev + VIEW_MORE_STEP)}
+                className="px-6 py-2.5 rounded-xl bg-[#ff6b00] hover:bg-[#a04100] text-white text-xs font-bold shadow-md transition-all cursor-pointer flex items-center gap-1.5"
               >
-                <span className="material-symbols-outlined text-[20px]">close</span>
+                <span>View More ({Math.min(VIEW_MORE_STEP, filteredEvents.length - visibleCount)} more)</span>
+                <span className="material-symbols-outlined text-[16px]">expand_more</span>
               </button>
-
-              <div className="absolute bottom-4 left-5 right-5">
-                <span className="px-2.5 py-0.5 rounded-full bg-[#fee3d8] text-[10px] font-bold text-[#ff6b00]">
-                  {previewEvent.categories?.name || 'Category'}
-                </span>
-                <h3 className="text-2xl font-black font-['Outfit'] text-white mt-1">
-                  {previewEvent.name}
-                </h3>
-                <p className="text-xs text-zinc-200 mt-0.5">
-                  Organized by: <strong className="text-[#ffb693]">{previewEvent.organizations?.name || 'LPU'}</strong>
-                </p>
-              </div>
             </div>
-
-            <div className="p-6 space-y-6">
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
-                <div className="p-3.5 rounded-xl bg-[#fff8f6] dark:bg-[#1a120e] border border-[#e2bfb0]/50 dark:border-[#5a4136]/50">
-                  <span className="text-[#5a4136] dark:text-[#ffb693] block font-medium">Date & Timeline:</span>
-                  <p className="font-bold text-[#261812] dark:text-[#ffede6] mt-1">
-                    {formatEventDateRange(previewEvent.start_at, previewEvent.end_at)} • {formatEventTimeRange(previewEvent.start_at, previewEvent.end_at)}
-                  </p>
-                </div>
-
-                <div className="p-3.5 rounded-xl bg-[#fff8f6] dark:bg-[#1a120e] border border-[#e2bfb0]/50 dark:border-[#5a4136]/50">
-                  <span className="text-[#5a4136] dark:text-[#ffb693] block font-medium">Venue & Location:</span>
-                  <p className="font-bold text-[#261812] dark:text-[#ffede6] mt-1">{previewEvent.venue_name}</p>
-                </div>
-
-                <div className="p-3.5 rounded-xl bg-[#fff8f6] dark:bg-[#1a120e] border border-[#e2bfb0]/50 dark:border-[#5a4136]/50">
-                  <span className="text-[#5a4136] dark:text-[#ffb693] block font-medium">Pricing Model:</span>
-                  <p className="font-bold text-[#261812] dark:text-[#ffede6] mt-1">
-                    {previewEvent.pricing_type === 'FREE' ? 'Free Entry' : `Paid (₹ ${previewEvent.price_amount || 0})`}
-                  </p>
-                </div>
-
-                <div className="p-3.5 rounded-xl bg-[#fff8f6] dark:bg-[#1a120e] border border-[#e2bfb0]/50 dark:border-[#5a4136]/50">
-                  <span className="text-[#5a4136] dark:text-[#ffb693] block font-medium">Registration Mode:</span>
-                  <p className="font-bold text-[#261812] dark:text-[#ffede6] mt-1">
-                    {previewEvent.registration_mode === 'EXTERNAL' ? 'External Redirect URL' : 'Walk-in / Open'}
-                  </p>
-                </div>
-              </div>
-
-              {/* Event QR Code Section */}
-              <EventQrCard eventId={previewEvent.id} eventName={previewEvent.name} />
-
-              {/* Description */}
-              <div>
-                <h5 className="text-xs font-bold text-[#261812] dark:text-[#ffede6] uppercase tracking-wider mb-2">
-                  Event Description
-                </h5>
-                <div className="p-4 rounded-xl bg-[#fff8f6] dark:bg-[#1a120e] border border-[#e2bfb0]/50 dark:border-[#5a4136]/50 text-xs text-[#261812] dark:text-[#ffede6] whitespace-pre-wrap leading-relaxed">
-                  {previewEvent.description || 'No description provided.'}
-                </div>
-              </div>
-
-              {/* Content Sections */}
-              {previewEvent.event_content_sections && previewEvent.event_content_sections.length > 0 && (
-                <div>
-                  <h5 className="text-xs font-bold text-[#261812] dark:text-[#ffede6] uppercase tracking-wider mb-2">
-                    Content Sections ({previewEvent.event_content_sections.length})
-                  </h5>
-                  <div className="space-y-2">
-                    {previewEvent.event_content_sections.map((sec: any) => (
-                      <div
-                        key={sec.id || sec.title}
-                        className="p-3 rounded-xl bg-[#fff8f6] dark:bg-[#1a120e] border border-[#e2bfb0]/50 dark:border-[#5a4136]/50 text-xs"
-                      >
-                        <div className="flex items-center justify-between font-bold text-[#261812] dark:text-[#ffede6]">
-                          <span>{sec.title}</span>
-                          <span className="text-[10px] text-[#ff6b00] uppercase font-black">{sec.section_type}</span>
-                        </div>
-                        <p className="text-[#5a4136] dark:text-[#ffb693] mt-1 text-[11px]">
-                          {typeof sec.content === 'string' ? sec.content : JSON.stringify(sec.content)}
-                        </p>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              )}
-
-              {/* Modal Actions Footer */}
-              <div className="pt-4 border-t border-[#e2bfb0]/60 dark:border-[#5a4136]/60 flex items-center justify-between">
-                <button
-                  type="button"
-                  onClick={() => copyEventLink(previewEvent.id, previewEvent.name)}
-                  className="px-4 py-2 rounded-xl border border-[#e2bfb0] dark:border-[#5a4136] text-xs font-bold text-[#5a4136] dark:text-[#ffb693] hover:border-[#ff6b00] transition-colors flex items-center gap-1.5 cursor-pointer"
-                >
-                  <span className="material-symbols-outlined text-[16px]">link</span>
-                  <span>Copy Student URL</span>
-                </button>
-
-                <div className="flex items-center gap-2">
-                  {onEditClick && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        const id = previewEvent.id;
-                        setPreviewEvent(null);
-                        onEditClick(id);
-                      }}
-                      className="px-4 py-2 rounded-xl bg-[#ff6b00] text-white text-xs font-bold shadow-sm hover:bg-[#a04100] transition-colors flex items-center gap-1.5 cursor-pointer"
-                    >
-                      <span className="material-symbols-outlined text-[16px]">edit</span>
-                      <span>Edit Event</span>
-                    </button>
-                  )}
-                  <button
-                    type="button"
-                    onClick={() => setPreviewEvent(null)}
-                    className="px-4 py-2 rounded-xl bg-zinc-200 dark:bg-zinc-800 text-xs font-bold text-zinc-800 dark:text-zinc-200 hover:bg-zinc-300 transition-colors cursor-pointer"
-                  >
-                    Close
-                  </button>
-                </div>
-              </div>
-            </div>
-          </div>
+          )}
         </div>
       )}
+
+      {/* Student-Parity Event Details Preview Modal */}
+      <StudentEventPreviewModal
+        event={previewEvent}
+        onClose={() => setPreviewEvent(null)}
+        onCopyLink={copyEventLink}
+        onEditClick={onEditClick}
+      />
 
       {/* Cancel Event Confirmation Dialog */}
       {cancellingEvent && (

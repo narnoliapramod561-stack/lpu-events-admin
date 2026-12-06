@@ -7,7 +7,6 @@ import {
   ArrowLeft,
   RefreshCw,
   Lock,
-  Building2,
   ExternalLink
 } from 'lucide-react';
 import { LpuLogo } from '../common/LpuLogo';
@@ -163,32 +162,29 @@ export const LoginView: React.FC<LoginViewProps> = ({ isExpiredSession = false }
       flexDirection: 'column',
       justifyContent: 'center',
       alignItems: 'center',
-      padding: '40px 20px',
-      backgroundColor: '#fff8f6',
-      backgroundImage: `
-        radial-gradient(circle at 50% 0%, rgba(255, 107, 0, 0.08) 0%, transparent 60%),
-        radial-gradient(circle at 10% 90%, rgba(254, 227, 216, 0.5) 0%, transparent 50%),
-        radial-gradient(circle at 90% 90%, rgba(254, 227, 216, 0.5) 0%, transparent 50%),
-        linear-gradient(180deg, #fff8f6 0%, #fff1eb 100%)
-      `,
+      padding: '32px 20px',
+      backgroundColor: 'transparent',
       fontFamily: "'Inter', system-ui, -apple-system, sans-serif",
       color: '#261812',
       position: 'relative',
+      zIndex: 10,
       overflowX: 'hidden',
       boxSizing: 'border-box'
     }}>
 
-      {/* Top Eyebrow Badge (Outside the Box at the Top - Big & Premium) */}
-      <div style={{ marginBottom: '22px', zIndex: 10 }}>
+      {/* Top Eyebrow Badge (Outside the Box at the Top) */}
+      <div style={{ marginBottom: '16px', zIndex: 10 }}>
         <div className="login-eyebrow" style={{
           display: 'inline-flex',
           alignItems: 'center',
-          gap: '9px',
-          padding: '9px 24px',
+          gap: '8px',
+          padding: '7px 18px',
           borderRadius: '9999px',
-          background: 'linear-gradient(180deg, #ffffff 0%, #fff7f2 100%)',
-          border: '1.5px solid #fed7aa',
-          boxShadow: '0 10px 28px -6px rgba(255, 107, 0, 0.16), 0 2px 6px rgba(45, 24, 16, 0.04)'
+          background: 'rgba(255, 255, 255, 0.88)',
+          backdropFilter: 'blur(16px) saturate(160%)',
+          WebkitBackdropFilter: 'blur(16px) saturate(160%)',
+          border: '1px solid rgba(255, 255, 255, 0.85)',
+          boxShadow: '0 8px 24px -6px rgba(7, 14, 28, 0.35), inset 0 1px 0 0 rgba(255, 255, 255, 0.9)'
         }}>
           <span style={{
             display: 'inline-flex',
@@ -200,12 +196,12 @@ export const LoginView: React.FC<LoginViewProps> = ({ isExpiredSession = false }
             backgroundColor: '#ff6b00',
             boxShadow: '0 0 10px 2px rgba(255, 107, 0, 0.5)'
           }} />
-          <ShieldCheck size={15} style={{ color: '#ea580c' }} />
+          <ShieldCheck size={14} style={{ color: '#ea580c' }} />
           <span style={{
             fontFamily: "'Outfit', sans-serif",
-            fontSize: '13.5px',
+            fontSize: '12.5px',
             fontWeight: 800,
-            letterSpacing: '0.13em',
+            letterSpacing: '0.12em',
             textTransform: 'uppercase',
             color: '#832e00',
             lineHeight: 1
@@ -215,15 +211,17 @@ export const LoginView: React.FC<LoginViewProps> = ({ isExpiredSession = false }
         </div>
       </div>
 
-      {/* Main Elevated Card Container (Pure, Balanced LPU Palette) */}
+      {/* Main Elevated Frosted Glass Card Container */}
       <div className="login-card" style={{
         width: '100%',
         maxWidth: '540px',
-        backgroundColor: '#ffffff',
+        background: 'linear-gradient(135deg, rgba(12, 22, 42, 0.34) 0%, rgba(8, 15, 30, 0.28) 100%)',
+        backdropFilter: 'blur(10px) saturate(140%)',
+        WebkitBackdropFilter: 'blur(10px) saturate(140%)',
         borderRadius: '24px',
-        border: '1px solid #e2bfb0',
-        boxShadow: '0 20px 48px -12px rgba(38, 24, 18, 0.08), 0 2px 8px rgba(38, 24, 18, 0.03)',
-        padding: '48px 42px',
+        border: '1px solid rgba(255, 255, 255, 0.24)',
+        boxShadow: '0 24px 64px -12px rgba(0, 0, 0, 0.5), inset 0 1px 1px 0 rgba(255, 255, 255, 0.3), inset 0 -1px 1px 0 rgba(255, 255, 255, 0.06)',
+        padding: '12px 42px 36px',
         position: 'relative',
         zIndex: 10,
         boxSizing: 'border-box',
@@ -234,53 +232,42 @@ export const LoginView: React.FC<LoginViewProps> = ({ isExpiredSession = false }
 
         {/* Clean LPU Logo at the top of the box */}
         <div style={{
-          marginBottom: '22px',
+          marginBottom: '2px',
           display: 'flex',
           justifyContent: 'center',
-          alignItems: 'center'
+          alignItems: 'center',
+          filter: 'drop-shadow(0 4px 14px rgba(0, 0, 0, 0.55))'
         }}>
-          <LpuLogo size={130} />
+          <LpuLogo size={156} />
         </div>
 
         {/* Header inside the box */}
-        <div style={{ textAlign: 'center', marginBottom: '28px', width: '100%' }}>
+        <div style={{ textAlign: 'center', marginBottom: '32px', width: '100%' }}>
           {/* Centered Main Title */}
           <h1 className="login-text-title" style={{
-            fontFamily: "'Outfit', sans-serif",
-            fontSize: '28px',
+            fontFamily: "'Plus Jakarta Sans', 'Outfit', sans-serif",
+            fontSize: '42px',
             fontWeight: 800,
-            color: '#261812',
-            letterSpacing: '-0.025em',
-            margin: '0 0 8px 0',
-            textAlign: 'center'
+            color: '#ffffff',
+            letterSpacing: '-0.03em',
+            lineHeight: 1.1,
+            margin: '0 0 34px 0',
+            textAlign: 'center',
+            textShadow: '0 2px 14px rgba(0, 0, 0, 0.75)'
           }}>
-            LPU Events
+            LPU <span style={{ color: '#ff8533' }}>Events</span>
           </h1>
 
-          {/* Scope indicator */}
-          <div className="login-badge-scope" style={{
-            display: 'inline-flex',
-            alignItems: 'center',
-            gap: '6px',
-            padding: '3px 10px',
-            borderRadius: '9999px',
-            backgroundColor: '#ffeae1',
-            border: '1px solid #e2bfb0',
-            fontSize: '11.5px',
-            color: '#5a4136',
-            fontWeight: 600,
-            marginBottom: '12px'
-          }}>
-            <Building2 size={12} style={{ color: '#ff6b00' }} />
-            <span>Clubs • Schools • University Authorities</span>
-          </div>
-
           <p className="login-text-muted" style={{
-            fontSize: '14px',
-            color: '#5a4136',
-            lineHeight: 1.55,
+            fontSize: 'clamp(10.5px, 2.5vw, 14.5px)',
+            letterSpacing: '0.008em',
+            color: '#f1f5f9',
+            fontWeight: 600,
+            lineHeight: 1.5,
             margin: '0 auto',
-            maxWidth: '420px'
+            width: '100%',
+            whiteSpace: 'nowrap',
+            textShadow: '0 1px 10px rgba(0, 0, 0, 0.85)'
           }}>
             {step === 'EXPIRED'
               ? 'Your security session has expired. Re-authenticate to access your workspace.'
@@ -315,22 +302,28 @@ export const LoginView: React.FC<LoginViewProps> = ({ isExpiredSession = false }
         {/* Success Notification */}
         {message && (
           <div style={{
-            width: '100%',
-            padding: '12px 16px',
+            width: 'calc(100% + 56px)',
+            padding: '10px 14px',
             borderRadius: '10px',
             backgroundColor: '#dcfce7',
             border: '1px solid rgba(22, 163, 74, 0.3)',
             color: '#16a34a',
-            fontSize: '13px',
-            lineHeight: 1.45,
+            fontSize: 'clamp(10px, 2.3vw, 12.2px)',
+            lineHeight: 1.4,
             marginBottom: '20px',
             display: 'flex',
-            alignItems: 'flex-start',
-            gap: '10px',
+            alignItems: 'center',
+            justifyContent: 'center',
+            gap: '8px',
             boxSizing: 'border-box'
           }}>
-            <ShieldCheck size={15} style={{ flexShrink: 0, marginTop: '2px' }} />
-            <span>{message}</span>
+            <ShieldCheck size={15} style={{ flexShrink: 0 }} />
+            <span style={{
+              whiteSpace: 'nowrap',
+              overflow: 'hidden',
+              textOverflow: 'ellipsis',
+              minWidth: 0
+            }}>{message}</span>
           </div>
         )}
 
@@ -365,17 +358,18 @@ export const LoginView: React.FC<LoginViewProps> = ({ isExpiredSession = false }
 
         {/* STEP 1: EMAIL INPUT */}
         {step === 'EMAIL' && (
-          <form onSubmit={handleRequestOtp} style={{ width: '100%', display: 'flex', flexDirection: 'column', gap: '20px' }}>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '7px' }}>
+          <form onSubmit={handleRequestOtp} style={{ width: '100%', display: 'flex', flexDirection: 'column', gap: '22px' }}>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '9px' }}>
               <label
                 htmlFor="adminEmail"
                 className="login-text-title"
                 style={{
-                  fontSize: '12px',
+                  fontSize: '13px',
                   fontWeight: 700,
                   textTransform: 'uppercase',
-                  letterSpacing: '0.04em',
-                  color: '#261812'
+                  letterSpacing: '0.05em',
+                  color: '#ffffff',
+                  textShadow: '0 1px 8px rgba(0, 0, 0, 0.85)'
                 }}
               >
                 Official Administrative Email
@@ -383,14 +377,15 @@ export const LoginView: React.FC<LoginViewProps> = ({ isExpiredSession = false }
 
               <div style={{ position: 'relative', width: '100%' }}>
                 <Mail
-                  size={18}
+                  size={19}
                   style={{
                     position: 'absolute',
-                    left: '16px',
+                    left: '17px',
                     top: '50%',
                     transform: 'translateY(-50%)',
-                    color: '#8e7164',
-                    pointerEvents: 'none'
+                    color: '#6b7280',
+                    pointerEvents: 'none',
+                    zIndex: 1
                   }}
                 />
                 <input
@@ -406,24 +401,27 @@ export const LoginView: React.FC<LoginViewProps> = ({ isExpiredSession = false }
                   autoFocus
                   style={{
                     width: '100%',
-                    height: '52px',
-                    padding: '0 16px 0 48px',
-                    backgroundColor: '#ffffff',
-                    border: '1.5px solid #d4a896',
-                    borderRadius: '12px',
-                    color: '#261812',
-                    fontSize: '15px',
+                    height: '56px',
+                    padding: '0 18px 0 48px',
+                    backgroundColor: 'rgba(255, 255, 255, 0.92)',
+                    backdropFilter: 'blur(8px)',
+                    border: '1.5px solid rgba(255, 255, 255, 0.85)',
+                    borderRadius: '14px',
+                    color: '#111827',
+                    fontSize: '16px',
+                    fontWeight: 500,
                     outline: 'none',
                     boxSizing: 'border-box',
+                    boxShadow: '0 2px 10px rgba(0, 0, 0, 0.08)',
                     transition: 'border-color 0.2s, box-shadow 0.2s'
                   }}
                   onFocus={(e) => {
                     e.target.style.borderColor = '#ff6b00';
-                    e.target.style.boxShadow = '0 0 0 3.5px rgba(255, 107, 0, 0.15)';
+                    e.target.style.boxShadow = '0 0 0 3.5px rgba(255, 107, 0, 0.18)';
                   }}
                   onBlur={(e) => {
-                    e.target.style.borderColor = '#d4a896';
-                    e.target.style.boxShadow = 'none';
+                    e.target.style.borderColor = 'rgba(255, 255, 255, 0.85)';
+                    e.target.style.boxShadow = '0 2px 10px rgba(0, 0, 0, 0.08)';
                   }}
                 />
               </div>
@@ -434,12 +432,12 @@ export const LoginView: React.FC<LoginViewProps> = ({ isExpiredSession = false }
               disabled={loading || !email.trim()}
               style={{
                 width: '100%',
-                height: '52px',
-                borderRadius: '12px',
+                height: '56px',
+                borderRadius: '14px',
                 background: 'linear-gradient(135deg, #ff6b00 0%, #ea580c 100%)',
                 color: '#ffffff',
                 border: 'none',
-                fontSize: '15px',
+                fontSize: '16px',
                 fontWeight: 700,
                 cursor: loading || !email.trim() ? 'not-allowed' : 'pointer',
                 opacity: loading || !email.trim() ? 0.65 : 1,
@@ -522,8 +520,9 @@ export const LoginView: React.FC<LoginViewProps> = ({ isExpiredSession = false }
                   fontWeight: 700,
                   textTransform: 'uppercase',
                   letterSpacing: '0.05em',
-                  color: '#261812',
-                  textAlign: 'center'
+                  color: '#ffffff',
+                  textAlign: 'center',
+                  textShadow: '0 1px 8px rgba(0, 0, 0, 0.85)'
                 }}
               >
                 6-Digit Verification Code
@@ -581,12 +580,12 @@ export const LoginView: React.FC<LoginViewProps> = ({ isExpiredSession = false }
               disabled={loading || otpDigits.join('').length !== 6}
               style={{
                 width: '100%',
-                height: '52px',
-                borderRadius: '12px',
+                height: '56px',
+                borderRadius: '14px',
                 background: 'linear-gradient(135deg, #ff6b00 0%, #ea580c 100%)',
                 color: '#ffffff',
                 border: 'none',
-                fontSize: '15px',
+                fontSize: '16px',
                 fontWeight: 700,
                 cursor: loading || otpDigits.join('').length !== 6 ? 'not-allowed' : 'pointer',
                 opacity: loading || otpDigits.join('').length !== 6 ? 0.65 : 1,
@@ -624,18 +623,20 @@ export const LoginView: React.FC<LoginViewProps> = ({ isExpiredSession = false }
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '13px', paddingTop: '2px' }}>
               <button
                 type="button"
+                className="login-text-title"
                 onClick={() => { setStep('EMAIL'); setOtpDigits(['', '', '', '', '', '']); setError(''); setMessage(''); }}
                 style={{
                   background: 'none',
                   border: 'none',
-                  color: '#5a4136',
+                  color: '#f1f5f9',
                   display: 'flex',
                   alignItems: 'center',
                   gap: '6px',
                   cursor: 'pointer',
                   fontSize: '12.5px',
                   fontWeight: 600,
-                  padding: 0
+                  padding: 0,
+                  textShadow: '0 1px 8px rgba(0, 0, 0, 0.85)'
                 }}
               >
                 <ArrowLeft size={14} />
@@ -649,11 +650,12 @@ export const LoginView: React.FC<LoginViewProps> = ({ isExpiredSession = false }
                 style={{
                   background: 'none',
                   border: 'none',
-                  color: countdown > 0 ? '#8e7164' : '#ff6b00',
+                  color: countdown > 0 ? '#cbd5e1' : '#ff8533',
                   fontWeight: 700,
                   cursor: countdown > 0 || loading ? 'not-allowed' : 'pointer',
                   fontSize: '12.5px',
-                  padding: 0
+                  padding: 0,
+                  textShadow: '0 1px 8px rgba(0, 0, 0, 0.85)'
                 }}
               >
                 {countdown > 0 ? `Resend Code (${countdown}s)` : 'Resend Code'}
@@ -663,32 +665,41 @@ export const LoginView: React.FC<LoginViewProps> = ({ isExpiredSession = false }
         )}
 
         {/* Security Indicator inside the box */}
-        <div style={{
+        <div className="login-text-muted" style={{
           width: '100%',
-          marginTop: '28px',
-          paddingTop: '16px',
-          borderTop: '1px solid #f3eae5',
+          marginTop: '26px',
+          paddingTop: '18px',
+          borderTop: '1px solid rgba(255, 255, 255, 0.2)',
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
-          gap: '6px',
-          color: '#8e7164',
-          fontSize: '12px'
+          gap: '7px',
+          color: '#e2e8f0',
+          fontWeight: 600,
+          fontSize: '13px',
+          textShadow: '0 1px 8px rgba(0, 0, 0, 0.85)'
         }}>
-          <Lock size={12} />
+          <Lock size={14} />
           <span>Role-Based Access Control • Zero Credential Exposure</span>
         </div>
 
       </div>
 
       {/* Global Student Portal Footer Navigation (Outside the box) */}
-      <div style={{
-        marginTop: '22px',
+      <div className="login-eyebrow" style={{
+        marginTop: '16px',
+        padding: '8px 18px',
+        borderRadius: '9999px',
+        background: 'rgba(255, 255, 255, 0.88)',
+        backdropFilter: 'blur(16px) saturate(160%)',
+        WebkitBackdropFilter: 'blur(16px) saturate(160%)',
+        border: '1px solid rgba(255, 255, 255, 0.85)',
+        boxShadow: '0 8px 24px -6px rgba(7, 14, 28, 0.35)',
         display: 'flex',
         alignItems: 'center',
         gap: '6px',
-        fontSize: '13px',
-        color: '#5a4136',
+        fontSize: '12.5px',
+        color: '#4a342b',
         zIndex: 10
       }}>
         <span>Are you a student?</span>

@@ -16,6 +16,7 @@ import { LpuLogo } from './components/common/LpuLogo';
 import { reportHandledError } from '@lpu-events/shared';
 
 import { SuperAdminApp } from './SuperAdminApp';
+import { HeadAdminApp } from './HeadAdminApp';
 
 function OrganizerApp({
   user,
@@ -55,7 +56,16 @@ function OrganizerApp({
   const [activeTab, setActiveTabState] = useState<AdminTab>(() => {
     try {
       const saved = sessionStorage.getItem('lpu_organizer_active_tab');
-      if (saved && (saved === 'org-dashboard' || saved === 'org-create-event' || saved === 'org-workspace' || saved === 'org-info')) {
+      if (
+        saved &&
+        (saved === 'org-dashboard' ||
+          saved === 'org-create-event' ||
+          saved === 'org-pending-events' ||
+          saved === 'org-active-events' ||
+          saved === 'org-past-events' ||
+          saved === 'org-workspace' ||
+          saved === 'org-info')
+      ) {
         return saved as AdminTab;
       }
     } catch (e) {}
@@ -98,6 +108,14 @@ function OrganizerApp({
         return (
           <OrganizerDashboard
             mode="all"
+            onSelectEvent={(id) => { setSelectedEventId(id); setActiveTab('org-workspace'); }}
+            onCreateEventTrigger={() => setActiveTab('org-create-event')}
+          />
+        );
+      case 'org-pending-events':
+        return (
+          <OrganizerDashboard
+            mode="pending"
             onSelectEvent={(id) => { setSelectedEventId(id); setActiveTab('org-workspace'); }}
             onCreateEventTrigger={() => setActiveTab('org-create-event')}
           />
@@ -161,11 +179,17 @@ function AdminDashboard() {
   const { user, profile, signOut, refreshProfile } = useAuth();
 
   // Determine role
-  const role: 'super-admin' | 'organizer' | 'unapproved' = profile?.is_super_admin
-    ? 'super-admin'
-    : profile?.org_id
-      ? 'organizer'
-      : 'unapproved';
+  const role: 'head-admin' | 'super-admin' | 'organizer' | 'unapproved' = profile?.is_head_admin
+    ? 'head-admin'
+    : profile?.is_super_admin
+      ? 'super-admin'
+      : profile?.org_id
+        ? 'organizer'
+        : 'unapproved';
+
+  if (role === 'head-admin') {
+    return <HeadAdminApp onLogout={signOut} />;
+  }
 
   // If super-admin, render the complete new SuperAdmin portal
   if (role === 'super-admin') {
@@ -261,7 +285,7 @@ function UnapprovedView({ user, signOut, refreshProfile }: { user: any; signOut:
   };
 
   return (
-    <div style={{ minHeight: '100vh', backgroundColor: 'var(--bg-base)', display: 'flex', flexDirection: 'column' }}>
+    <div style={{ minHeight: '100vh', backgroundColor: 'transparent', display: 'flex', flexDirection: 'column', position: 'relative', zIndex: 10 }}>
       <header className="admin-header">
         <div className="admin-header-left">
           <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
@@ -383,18 +407,44 @@ function UnapprovedView({ user, signOut, refreshProfile }: { user: any; signOut:
 function MainApp() {
   const { user, loading } = useAuth();
 
-  // Only display the full-screen splash loader during the initial cold boot before
-  // we know whether an active user session exists.
-  // Once authenticated, NEVER unmount the dashboard for background auth sync or tab switches.
-  if (loading && !user) {
-    return (
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100vh', backgroundColor: 'var(--bg-base)' }}>
-        <LoadingSpinner message="Initializing LPU Events Console..." />
-      </div>
-    );
-  }
+  return (
+    <>
+      {/* Global Fixed Admin Background Layer (only on pre-auth / login screen) */}
+      {!user && (
+        <div aria-hidden="true" className="campus-bg-fixed-layer">
+          <img
+            src="/admin-bg.png"
+            alt=""
+            fetchPriority="high"
+            decoding="async"
+            className="campus-bg-img-element"
+          />
+          {/* Subtle Dark Mode Obsidian Tint */}
+          <div className="absolute inset-0 hidden dark:block dark:bg-[#0e0e12]/60 pointer-events-none" />
+          {/* Live 4-Edge Black Smoke Framing */}
+          <div className="smoke-edge-vignette" />
+          <div className="smoke-plume smoke-plume-top" />
+          <div className="smoke-plume smoke-plume-bottom" />
+          <div className="smoke-plume smoke-plume-left" />
+          <div className="smoke-plume smoke-plume-right" />
+          <div className="smoke-plume smoke-tendrils" />
+        </div>
+      )}
 
-  return user ? <AdminDashboard /> : <LoginView />;
+      {/* Only display the full-screen splash loader during the initial cold boot before
+          we know whether an active user session exists.
+          Once authenticated, NEVER unmount the dashboard for background auth sync or tab switches. */}
+      {loading && !user ? (
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100vh', backgroundColor: 'transparent', position: 'relative', zIndex: 10 }}>
+          <LoadingSpinner message="Initializing LPU Events Console..." />
+        </div>
+      ) : user ? (
+        <AdminDashboard />
+      ) : (
+        <LoginView />
+      )}
+    </>
+  );
 }
 
 export default function App() {

@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import { EmptyState } from '../shell/EmptyState';
 import { LoadingSpinner } from '../shell/LoadingState';
+import { useAutoDismiss } from '../common/FeedbackBanner';
 
 export const CategoriesPanel: React.FC = () => {
   const [categories, setCategories] = useState<any[]>([]);
@@ -24,6 +25,7 @@ export const CategoriesPanel: React.FC = () => {
   const success = notice?.type === 'success' ? notice.message : '';
   const setError = (msg: string) => setNotice(msg ? { type: 'error', message: msg } : null);
   const setSuccess = (msg: string) => setNotice(msg ? { type: 'success', message: msg } : null);
+  useAutoDismiss(notice, () => setNotice(null));
   const [showAddCategory, setShowAddCategory] = useState(false);
   const [showAddSubcategory, setShowAddSubcategory] = useState<string | null>(null);
   const [newCatKey, setNewCatKey] = useState('');
@@ -166,15 +168,25 @@ export const CategoriesPanel: React.FC = () => {
 
       {/* Feedback Alerts */}
       {error && (
-        <div style={{ padding: '12px 16px', borderRadius: 'var(--radius-sm)', backgroundColor: 'var(--danger-subtle)', border: '1px solid rgba(239, 68, 68, 0.3)', color: 'var(--danger)', display: 'flex', alignItems: 'center', gap: '8px' }}>
-          <AlertCircle size={16} />
-          <span>{error}</span>
+        <div style={{ padding: '12px 16px', borderRadius: 'var(--radius-sm)', backgroundColor: 'var(--danger-subtle)', border: '1px solid rgba(239, 68, 68, 0.3)', color: 'var(--danger)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+            <AlertCircle size={16} />
+            <span>{error}</span>
+          </div>
+          <button type="button" onClick={() => setNotice(null)} aria-label="Close notification" style={{ background: 'none', border: 'none', color: 'inherit', cursor: 'pointer', padding: '2px', display: 'flex', opacity: 0.75 }}>
+            <X size={16} />
+          </button>
         </div>
       )}
       {success && (
-        <div style={{ padding: '12px 16px', borderRadius: 'var(--radius-sm)', backgroundColor: 'var(--success-subtle)', border: '1px solid rgba(16, 185, 129, 0.3)', color: 'var(--success)', display: 'flex', alignItems: 'center', gap: '8px' }}>
-          <CheckCircle2 size={16} />
-          <span>{success}</span>
+        <div style={{ padding: '12px 16px', borderRadius: 'var(--radius-sm)', backgroundColor: 'var(--success-subtle)', border: '1px solid rgba(16, 185, 129, 0.3)', color: 'var(--success)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+            <CheckCircle2 size={16} />
+            <span>{success}</span>
+          </div>
+          <button type="button" onClick={() => setNotice(null)} aria-label="Close notification" style={{ background: 'none', border: 'none', color: 'inherit', cursor: 'pointer', padding: '2px', display: 'flex', opacity: 0.75 }}>
+            <X size={16} />
+          </button>
         </div>
       )}
 

@@ -2,6 +2,8 @@ import React, { useState, useEffect } from 'react';
 import { SuperAdminSidebar, AdminNavTab } from './components/shell/SuperAdminSidebar';
 import { AdminHeader } from './components/shell/AdminHeader';
 import { DashboardOverview } from './components/superadmin/DashboardOverview';
+import { PendingApprovalsPanel } from './components/superadmin/PendingApprovalsPanel';
+import { HeadAdminsPanel } from './components/superadmin/HeadAdminsPanel';
 import { AccessRequestsPanel } from './components/superadmin/AccessRequestsPanel';
 import { ApprovedOrganizersPanel } from './components/superadmin/ApprovedOrganizersPanel';
 import { ManageEventsPanel } from './components/superadmin/ManageEventsPanel';
@@ -17,10 +19,6 @@ import { HeroCarouselManagerPanel } from './components/superadmin/HeroCarouselMa
 import { HappeningTodayManagerPanel } from './components/superadmin/HappeningTodayManagerPanel';
 import { TrendingEventsPanel } from './components/superadmin/TrendingEventsPanel';
 import { StudentInquiriesPanel } from './components/superadmin/StudentInquiriesPanel';
-import { HeroCarouselAdsPanel } from './components/superadmin/ads/HeroCarouselAdsPanel';
-import { HeroStripAdPanel } from './components/superadmin/ads/HeroStripAdPanel';
-import { HappeningTodayAdsPanel } from './components/superadmin/ads/HappeningTodayAdsPanel';
-import { EventHubAdsPanel } from './components/superadmin/ads/EventHubAdsPanel';
 import { ErrorBoundary } from './components/shell/ErrorBoundary';
 import { useAuth } from './auth';
 
@@ -131,7 +129,7 @@ export const SuperAdminApp: React.FC<SuperAdminAppProps> = ({ onLogout }) => {
   const isCurrentPastEvents = activeTab === 'past-events' || activeTab === 'old-events';
 
   return (
-    <div className={`min-h-screen flex font-['Inter'] transition-colors duration-300 ${darkMode ? 'dark bg-[#1c1c1e] text-white' : 'bg-[#fff8f6] text-[#261812]'}`}>
+    <div className={`min-h-screen flex font-['Inter'] transition-colors duration-300 relative z-10 ${darkMode ? 'dark bg-transparent text-white' : 'bg-transparent text-[#261812]'}`}>
       {/* Docked Sidebar */}
       <SuperAdminSidebar 
         activeTab={activeTab} 
@@ -203,6 +201,24 @@ export const SuperAdminApp: React.FC<SuperAdminAppProps> = ({ onLogout }) => {
               </div>
             )}
 
+            {visitedTabs.has('pending-approvals') && (
+              <div style={{ display: activeTab === 'pending-approvals' ? 'block' : 'none' }}>
+                <PendingApprovalsPanel section="events" />
+              </div>
+            )}
+
+            {visitedTabs.has('pending-changes') && (
+              <div style={{ display: activeTab === 'pending-changes' ? 'block' : 'none' }}>
+                <PendingApprovalsPanel section="changes" />
+              </div>
+            )}
+
+            {visitedTabs.has('head-admins') && (
+              <div style={{ display: activeTab === 'head-admins' ? 'block' : 'none' }}>
+                <HeadAdminsPanel />
+              </div>
+            )}
+
             {visitedTabs.has('access-requests') && (
               <div style={{ display: activeTab === 'access-requests' ? 'block' : 'none' }}>
                 <AccessRequestsPanel onNavigateToApproved={() => setActiveTab('approved-organizers')} />
@@ -260,32 +276,6 @@ export const SuperAdminApp: React.FC<SuperAdminAppProps> = ({ onLogout }) => {
                 <HappeningTodayManagerPanel />
               </div>
             )}
-
-            {/* Sponsorships & Advertising Control Suite */}
-            {visitedTabs.has('ads-hero-strip') && (
-              <div style={{ display: activeTab === 'ads-hero-strip' ? 'block' : 'none' }}>
-                <HeroStripAdPanel />
-              </div>
-            )}
-
-            {visitedTabs.has('ads-hero-carousel') && (
-              <div style={{ display: activeTab === 'ads-hero-carousel' ? 'block' : 'none' }}>
-                <HeroCarouselAdsPanel />
-              </div>
-            )}
-
-            {visitedTabs.has('ads-happening-today') && (
-              <div style={{ display: activeTab === 'ads-happening-today' ? 'block' : 'none' }}>
-                <HappeningTodayAdsPanel />
-              </div>
-            )}
-
-            {visitedTabs.has('ads-event-hub') && (
-              <div style={{ display: activeTab === 'ads-event-hub' ? 'block' : 'none' }}>
-                <EventHubAdsPanel />
-              </div>
-            )}
-
 
             {visitedTabs.has('categories') && (
               <div style={{ display: activeTab === 'categories' ? 'block' : 'none' }}>

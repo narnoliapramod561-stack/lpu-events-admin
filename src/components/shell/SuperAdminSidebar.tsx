@@ -4,6 +4,9 @@ import { LpuLogo } from '../common/LpuLogo';
 
 export type AdminNavTab =
   | 'dashboard'
+  | 'pending-approvals'
+  | 'pending-changes'
+  | 'head-admins'
   | 'access-requests'
   | 'approved-organizers'
   | 'create-event'
@@ -18,10 +21,6 @@ export type AdminNavTab =
   | 'categories'
   | 'student-inquiries'
   | 'messages'
-  | 'ads-hero-strip'
-  | 'ads-hero-carousel'
-  | 'ads-happening-today'
-  | 'ads-event-hub'
   | 'analytics'
   | 'audit-logs'
   | 'system-health'
@@ -42,6 +41,8 @@ export const SuperAdminSidebar: React.FC<SidebarProps> = ({
   onCloseMobile,
 }) => {
   const [pendingCount, setPendingCount] = useState<number>(0);
+  const [pendingEventApprovalsCount, setPendingEventApprovalsCount] = useState<number>(0);
+  const [pendingEventChangesCount, setPendingEventChangesCount] = useState<number>(0);
   const [openInquiriesCount, setOpenInquiriesCount] = useState<number>(0);
 
   useEffect(() => {
@@ -52,6 +53,16 @@ export const SuperAdminSidebar: React.FC<SidebarProps> = ({
           .from('organizer_access_requests')
           .select('id', { count: 'exact', head: true })
           .eq('status', 'PENDING');
+
+        const pendingEvtPromise = supabase
+          .from('events')
+          .select('id', { count: 'exact', head: true })
+          .eq('status', 'PENDING_SUPER_ADMIN');
+
+        const pendingEditPromise = supabase
+          .from('event_edit_requests')
+          .select('id', { count: 'exact', head: true })
+          .eq('status', 'PENDING_SUPER_ADMIN');
 
         const inquiriesPromise = (async () => {
           try {
@@ -74,14 +85,18 @@ export const SuperAdminSidebar: React.FC<SidebarProps> = ({
           return null;
         })();
 
-        const [accessRes, inqCount] = await Promise.all([
+        const [accessRes, pendingEvtRes, pendingEditRes, inqCount] = await Promise.all([
           accessPromise,
+          pendingEvtPromise,
+          pendingEditPromise,
           inquiriesPromise
         ]);
 
         if (!accessRes.error && accessRes.count !== null) {
           setPendingCount(accessRes.count);
         }
+        setPendingEventApprovalsCount(pendingEvtRes.count || 0);
+        setPendingEventChangesCount(pendingEditRes.count || 0);
         if (typeof inqCount === 'number') {
           setOpenInquiriesCount(inqCount);
         }
@@ -122,24 +137,32 @@ export const SuperAdminSidebar: React.FC<SidebarProps> = ({
           id: 'approved-organizers', 
           label: 'Approved Organizers', 
           icon: 'badge'
+        },
+        {
+          id: 'head-admins',
+          label: 'Head Admins',
+          icon: 'admin_panel_settings'
         }
       ]
     },
     {
       group: 'Events',
       items: [
+        {
+          id: 'pending-approvals',
+          label: 'Pending Approvals',
+          icon: 'approval',
+          badge: pendingEventApprovalsCount > 0 ? `${pendingEventApprovalsCount}` : undefined
+        },
+        {
+          id: 'pending-changes',
+          label: 'Event Change Approvals',
+          icon: 'edit_note',
+          badge: pendingEventChangesCount > 0 ? `${pendingEventChangesCount}` : undefined
+        },
         { id: 'create-event', label: 'Create Event', icon: 'add_circle' },
         { id: 'all-events', label: 'All Active Events', icon: 'calendar_month' },
         { id: 'past-events', label: 'Past Events', icon: 'history' }
-      ]
-    },
-    {
-      group: 'Sponsorships & Ads',
-      items: [
-        { id: 'ads-hero-strip', label: 'Homepage Ribbon Ad', icon: 'panorama_horizontal' },
-        { id: 'ads-hero-carousel', label: 'Hero Carousel Ads', icon: 'view_carousel' },
-        { id: 'ads-happening-today', label: 'Happening Today Ads', icon: 'bolt' },
-        { id: 'ads-event-hub', label: 'Event Hub Grid Ads', icon: 'grid_view' },
       ]
     },
     {

@@ -1,5 +1,6 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { supabase } from '../../supabase';
+import { useAutoDismiss } from '../common/FeedbackBanner';
 
 export const ApprovedOrganizersPanel: React.FC = () => {
   const [organizers, setOrganizers] = useState<any[]>([]);
@@ -7,6 +8,10 @@ export const ApprovedOrganizersPanel: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
+  const clearError = useCallback(() => setError(''), []);
+  const clearSuccess = useCallback(() => setSuccess(''), []);
+  useAutoDismiss(error, clearError);
+  useAutoDismiss(success, clearSuccess);
   const [search, setSearch] = useState('');
   const [tab, setTab] = useState<'ACTIVE' | 'PRE_APPROVED' | 'ALL'>('ALL');
 

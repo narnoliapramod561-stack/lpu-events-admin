@@ -5,6 +5,7 @@ import { PublishEventPayload, ContentSectionInput, uploadAndOptimizeImage, toLoc
 import { isSafeHttpUrl, sanitizeSafeUrl } from '../../utils/security';
 import { CustomDatePicker, CustomTimePicker } from '../common/CustomDateTimePicker';
 import { AutoExpandingTextarea } from '../common/AutoExpandingTextarea';
+import { useAutoDismiss } from '../common/FeedbackBanner';
 
 interface CreateEventWizardProps {
   editEventId?: string | null;
@@ -25,6 +26,8 @@ export const CreateEventWizard: React.FC<CreateEventWizardProps> = ({
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
+  useAutoDismiss(error, () => setError(''));
+  useAutoDismiss(success, () => setSuccess(''));
 
   // Form state - 4 distinct schedule options: Start Date, End Date, Start Time, End Time
   const [orgId, setOrgId] = useState<string>('');
@@ -63,6 +66,7 @@ export const CreateEventWizard: React.FC<CreateEventWizardProps> = ({
     savings: number;
     width: number;
     height: number;
+    durationMs?: number;
   } | null>(null);
   const [isDescExpanded, setIsDescExpanded] = useState(false);
 
@@ -117,7 +121,7 @@ export const CreateEventWizard: React.FC<CreateEventWizardProps> = ({
           if (draft.capacityLimit !== undefined) setCapacityLimit(draft.capacityLimit);
           if (draft.sections && draft.sections.length > 0) setSections(draft.sections);
           if (draft.expandedSections && draft.expandedSections.length > 0) setExpandedSections(draft.expandedSections);
-          if (draft.bannerUrl) setBannerUrl(draft.bannerUrl);
+          if (draft.bannerUrl && !String(draft.bannerUrl).startsWith('blob:')) setBannerUrl(draft.bannerUrl);
           if (draft.bannerFileName) setBannerFileName(draft.bannerFileName);
           if (draft.bannerMediaId) setBannerMediaId(draft.bannerMediaId);
           if (draft.imageStats) setImageStats(draft.imageStats);
@@ -157,7 +161,7 @@ export const CreateEventWizard: React.FC<CreateEventWizardProps> = ({
       capacityLimit,
       sections,
       expandedSections,
-      bannerUrl,
+      bannerUrl: bannerUrl.startsWith('blob:') ? '' : bannerUrl,
       bannerFileName,
       bannerMediaId,
       imageStats,
@@ -396,6 +400,7 @@ export const CreateEventWizard: React.FC<CreateEventWizardProps> = ({
     setUploadProgressPercent(30);
     setBannerFileName(file.name);
 
+    const uploadStartMs = performance.now();
     // Launch pipeline immediately in background (non-blocking)
     const uploadPromise = (async () => {
       try {
@@ -454,7 +459,8 @@ export const CreateEventWizard: React.FC<CreateEventWizardProps> = ({
           optimizedSize: result.fileSizeBytes,
           savings: result.savingsPercentage,
           width: result.width,
-          height: result.height
+          height: result.height,
+          durationMs: Math.round(performance.now() - uploadStartMs)
         });
         setError('');
         return result;
@@ -564,11 +570,8 @@ export const CreateEventWizard: React.FC<CreateEventWizardProps> = ({
         setError('Please select a primary Category.');
         return false;
       }
-      if (optimizingImage || activeUploadPromiseRef.current) {
-        setError('Banner image is still uploading to Cloudflare R2. Please wait for the upload to complete.');
-        return false;
-      }
-      if (!bannerUrl || (!bannerMediaId && !editEventId) || (bannerUrl.startsWith('blob:') && !uploadVerifiedCompleteRef.current)) {
+      const isUploadingBanner = optimizingImage || Boolean(activeUploadPromiseRef.current);
+      if (!isUploadingBanner && (!bannerUrl || (!bannerMediaId && !editEventId) || bannerUrl.startsWith('blob:'))) {
         setError('Please upload a banner image. An event cannot be saved or created without a successfully uploaded banner.');
         return false;
       }
@@ -650,7 +653,7 @@ export const CreateEventWizard: React.FC<CreateEventWizardProps> = ({
       return;
     }
 
-    if (!bannerUrl || (!bannerMediaId && !editEventId) || (bannerUrl.startsWith('blob:') && !uploadVerifiedCompleteRef.current)) {
+    if (!bannerUrl || (!bannerMediaId && !editEventId) || bannerUrl.startsWith('blob:')) {
       setError('A successfully uploaded banner image is required before saving or publishing.');
       return;
     }
@@ -856,18 +859,26 @@ export const CreateEventWizard: React.FC<CreateEventWizardProps> = ({
 
     try {
       if (editEventId) {
-        setPublishProgressStep('Updating event in primary database...');
-        const { error: editErr } = await lpuClient.editEvent(editEventId, payload, sections);
-        if (editErr) throw editErr;
-        setSuccess('Event updated successfully!');
+        setPublishProgressStep('Submitting event update...');
+        const { data: editData, error: editErr } = await lpuClient.editEvent(editEventId, payload, sections);
+        if (editErr || editData?.status === 'error') {
+          throw new Error(editErr?.message || editData?.error?.message || 'Failed to update event.');
+        }
+        setSuccess(
+          editData?.mode === 'EDIT_REQUEST'
+            ? 'Edit request submitted for approval! Your live event stays online until Super Admin and Head Admin approve.'
+            : 'Event updated and submitted for approval!'
+        );
       } else {
-        setPublishProgressStep('Publishing event to primary database...');
-        const { error: pubErr } = await lpuClient.publishEvent(payload, sections);
-        if (pubErr) throw pubErr;
+        setPublishProgressStep('Submitting event for approval...');
+        const { data: pubData, error: pubErr } = await lpuClient.publishEvent(payload, sections);
+        if (pubErr || pubData?.status === 'error') {
+          throw new Error(pubErr?.message || pubData?.error?.message || 'Failed to submit event.');
+        }
         try {
           localStorage.removeItem(DRAFT_KEY);
         } catch (e) {}
-        setSuccess('Event published live successfully!');
+        setSuccess('Event submitted for approval! It will go live after Super Admin and Head Admin approval.');
       }
       setTimeout(() => {
         onComplete();
@@ -993,9 +1004,14 @@ export const CreateEventWizard: React.FC<CreateEventWizardProps> = ({
       )}
 
       {success && (
-        <div className="p-4 rounded-xl bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800 text-emerald-700 dark:text-emerald-300 flex items-center gap-2 text-xs font-semibold shadow-sm">
-          <span className="material-symbols-outlined text-[18px]">check_circle</span>
-          <span>{success}</span>
+        <div className="p-4 rounded-xl bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800 text-emerald-700 dark:text-emerald-300 flex items-center justify-between gap-2 text-xs font-semibold shadow-sm">
+          <div className="flex items-center gap-2">
+            <span className="material-symbols-outlined text-[18px]">check_circle</span>
+            <span>{success}</span>
+          </div>
+          <button type="button" onClick={() => setSuccess('')} aria-label="Close notification" className="hover:opacity-70">
+            <span className="material-symbols-outlined text-[16px]">close</span>
+          </button>
         </div>
       )}
 
@@ -1008,9 +1024,6 @@ export const CreateEventWizard: React.FC<CreateEventWizardProps> = ({
               <h3 className="text-lg font-bold font-['Outfit'] text-[#261812] dark:text-[#ffede6]">
                 Basic Event Information
               </h3>
-              <p className="text-xs text-[#5a4136] dark:text-[#ffb693] mt-0.5">
-                Set up the core title, organizing entity, and category classification.
-              </p>
             </div>
 
             <div className="space-y-4">
@@ -1308,7 +1321,7 @@ export const CreateEventWizard: React.FC<CreateEventWizardProps> = ({
                           </span>
                           {imageStats && (
                             <span className="text-[10px] text-[#5a4136] dark:text-[#ffb693]">
-                              {imageStats.width} × {imageStats.height} px • WebP
+                              {imageStats.width} × {imageStats.height} px • WebP{imageStats.durationMs ? ` • ${(imageStats.durationMs / 1000).toFixed(2)}s` : ''}
                             </span>
                           )}
                         </div>
@@ -1496,7 +1509,7 @@ export const CreateEventWizard: React.FC<CreateEventWizardProps> = ({
               </label>
               <input
                 type="text"
-                placeholder="e.g. Shanti Devi Mittal Auditorium (Block 32)"
+                placeholder="e.g. Shanti Devi Mittal Auditorium"
                 value={venueName}
                 onChange={(e) => setVenueName(e.target.value)}
                 className="w-full px-4 py-2.5 rounded-xl border border-[#e2bfb0] dark:border-[#5a4136] bg-[#fff8f6] dark:bg-[#1a120e] text-[#261812] dark:text-[#ffede6] text-sm font-medium outline-none focus:border-[#ff6b00] focus:ring-2 focus:ring-[#ff6b00]/20 transition-all"
@@ -2163,26 +2176,16 @@ export const CreateEventWizard: React.FC<CreateEventWizardProps> = ({
           {currentStep < 6 ? (
             <button
               type="button"
-              disabled={currentStep === 1 && optimizingImage}
               onClick={handleNext}
               className="px-6 py-2 rounded-lg bg-[#ff6b00] hover:bg-[#a04100] disabled:opacity-50 disabled:cursor-not-allowed text-white text-xs font-bold shadow transition-all flex items-center gap-1.5 cursor-pointer"
             >
-              {currentStep === 1 && optimizingImage ? (
-                <>
-                  <span className="w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin" />
-                  <span>Uploading Image...</span>
-                </>
-              ) : (
-                <>
-                  <span>Continue</span>
-                  <span className="material-symbols-outlined text-[16px]">arrow_forward</span>
-                </>
-              )}
+              <span>Continue</span>
+              <span className="material-symbols-outlined text-[16px]">arrow_forward</span>
             </button>
           ) : (
             <button
               type="button"
-              disabled={saving || optimizingImage || !bannerUrl || (!bannerMediaId && !editEventId) || (bannerUrl.startsWith('blob:') && !uploadVerifiedCompleteRef.current)}
+              disabled={saving || optimizingImage || !bannerUrl || (!bannerMediaId && !editEventId) || bannerUrl.startsWith('blob:')}
               onClick={handlePublish}
               className="px-6 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 disabled:cursor-not-allowed text-white text-xs font-bold shadow transition-all flex items-center gap-1.5 cursor-pointer"
             >
@@ -2191,7 +2194,7 @@ export const CreateEventWizard: React.FC<CreateEventWizardProps> = ({
                   <span className="w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin" />
                   <span>{optimizingImage ? 'Uploading Image...' : (publishProgressStep || 'Publishing...')}</span>
                 </>
-              ) : !bannerUrl || (!bannerMediaId && !editEventId) || (bannerUrl.startsWith('blob:') && !uploadVerifiedCompleteRef.current) ? (
+              ) : !bannerUrl || (!bannerMediaId && !editEventId) || bannerUrl.startsWith('blob:') ? (
                 <>
                   <span className="material-symbols-outlined text-[16px]">warning</span>
                   <span>Banner Image Required</span>
@@ -2199,7 +2202,7 @@ export const CreateEventWizard: React.FC<CreateEventWizardProps> = ({
               ) : (
                 <>
                   <span className="material-symbols-outlined text-[16px]">rocket_launch</span>
-                  <span>{editEventId ? 'Save Changes' : 'Publish Event Live'}</span>
+                  <span>{editEventId ? 'Save Changes' : 'Publish and Send for Approval'}</span>
                 </>
               )}
             </button>

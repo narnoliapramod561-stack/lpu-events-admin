@@ -35,6 +35,7 @@ export const AdminShell: React.FC<AdminShellProps> = ({
     switch (tab) {
       case 'org-dashboard': return 'Organizer Dashboard';
       case 'org-create-event': return 'Create Event Wizard';
+      case 'org-pending-events': return 'Pending Approval';
       case 'org-workspace': return 'Event Operations Cockpit';
       case 'org-info': return 'Club Profile & Settings';
       case 'access-requests': return 'Organizer Access Approvals';
@@ -88,7 +89,7 @@ export const AdminShell: React.FC<AdminShellProps> = ({
           darkMode={darkMode}
           onToggleDarkMode={onToggleDarkMode}
           onLogout={onLogout}
-          onToggleMobileMenu={() => setMobileMenuOpen(!mobileMenuOpen)}
+          onToggleMobileMenu={role === 'organizer' ? undefined : () => setMobileMenuOpen(!mobileMenuOpen)}
         />
 
         <main className="admin-content">

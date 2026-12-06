@@ -1184,8 +1184,8 @@ export async function executeOperation(
         notificationStats.escalated += escRes.escalated_count;
 
         // 4. Process outbox delivery queue
-        const procRes = await processNotificationOutbox(supabase, 25);
-        notificationStats.processed += procRes.processed;
+        const procRes = await processNotificationOutbox(supabase, { batchSize: 25 });
+        notificationStats.processed += procRes.processed_count;
       } catch (_notifErr) {
         // Notification evaluation failure must NEVER crash or block alert evaluation
       }
@@ -1277,7 +1277,7 @@ export async function executeOperation(
 
         if (resolvedInc) {
           await evaluateIncidentNotifications(supabase, resolvedInc, 'INCIDENT_MANUALLY_RESOLVED');
-          await processNotificationOutbox(supabase, 5);
+          await processNotificationOutbox(supabase, { batchSize: 5 });
         }
       } catch (_notifErr) {
         // Notification dispatch failure must never break manual incident resolution
@@ -1732,7 +1732,7 @@ export async function executeOperation(
         throw new OperationsError('INTERNAL_ERROR', `Failed to reset notification: ${updateErr.message}`, 500);
       }
 
-      await processNotificationOutbox(supabase, 5);
+      await processNotificationOutbox(supabase, { batchSize: 5 });
 
       return {
         success: true,
@@ -1781,7 +1781,7 @@ export async function executeOperation(
 
     case 'notifications-process': {
       const batchSize = typeof params.batch_size === 'number' ? Math.min(params.batch_size, 50) : 25;
-      const result = await processNotificationOutbox(supabase, batchSize);
+      const result = await processNotificationOutbox(supabase, { batchSize });
       return result;
     }
 

@@ -271,16 +271,6 @@ export interface PreApprovedHeadAdmin {
   has_logged_in: boolean;
 }
 
-export interface PreApprovedSuperAdmin {
-  id: string;
-  email: string;
-  is_active: boolean;
-  created_at: string;
-  admin_user_id: string | null;
-  display_name: string | null;
-  has_logged_in: boolean;
-}
-
 export interface SubcategoryFeedItem {
   id: string;
   key: string;

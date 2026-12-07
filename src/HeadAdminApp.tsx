@@ -14,10 +14,11 @@ import { getEventImage, resolveDefaultEventImage } from './utils/images';
 import { ProgressiveImage } from './components/ProgressiveImage';
 import { StudentEventPreviewModal } from './components/superadmin/StudentEventPreviewModal';
 import { AdminEventCard, mergeEditRequestToEvent } from './components/common/AdminEventCard';
-import { AdminsPanel } from './components/headadmin/AdminsPanel';
+import { AccessRequestsPanel } from './components/superadmin/AccessRequestsPanel';
+import { ApprovedOrganizersPanel } from './components/superadmin/ApprovedOrganizersPanel';
 import { getStudentEventUrl, formatEventTimeRange } from '@lpu-events/shared';
 
-type HeadAdminTab = 'dashboard' | 'pending' | 'pending-changes' | 'published' | 'cancelled' | 'old-events' | 'admins';
+type HeadAdminTab = 'dashboard' | 'pending' | 'pending-changes' | 'access-requests' | 'approved-organizers' | 'published' | 'cancelled' | 'old-events';
 
 interface HeadAdminAppProps {
   onLogout?: () => void;
@@ -78,7 +79,7 @@ export const HeadAdminApp: React.FC<HeadAdminAppProps> = ({ onLogout }) => {
   const [activeTab, setActiveTabState] = useState<HeadAdminTab>(() => {
     try {
       const saved = sessionStorage.getItem('lpu_headadmin_active_tab') as HeadAdminTab | null;
-      if (saved && ['dashboard', 'pending', 'pending-changes', 'published', 'cancelled', 'old-events', 'admins'].includes(saved)) {
+      if (saved && ['dashboard', 'pending', 'pending-changes', 'access-requests', 'approved-organizers', 'published', 'cancelled', 'old-events'].includes(saved)) {
         return saved;
       }
     } catch {}
@@ -137,6 +138,7 @@ export const HeadAdminApp: React.FC<HeadAdminAppProps> = ({ onLogout }) => {
   const [events, setEvents] = useState<EventRow[]>([]);
   const [editRequests, setEditRequests] = useState<EditRequestRow[]>([]);
   const [categories, setCategories] = useState<{ id: string; name: string }[]>([]);
+  const [pendingAccessCount, setPendingAccessCount] = useState<number>(0);
   const [loading, setLoading] = useState(true);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
@@ -187,7 +189,7 @@ export const HeadAdminApp: React.FC<HeadAdminAppProps> = ({ onLogout }) => {
   const loadData = async () => {
     setLoading(true);
     try {
-      const [{ data: evtData, error: evtErr }, { data: reqData, error: reqErr }, { data: catsData }] = await Promise.all([
+      const [{ data: evtData, error: evtErr }, { data: reqData, error: reqErr }, { data: catsData }, { count: accessCount }] = await Promise.all([
         supabase
           .from('events')
           .select('id,name,description,venue_name,start_at,end_at,status,pricing_type,price_amount,registration_mode,external_registration_url,registration_format,capacity_limit,cancellation_reason,rejection_reason,created_at,updated_at,super_admin_approved_at,head_admin_approved_at,banner_media_id,category_id,subcategory_id,organization_id,view_count,media_assets:banner_media_id(id,object_key,bucket),organizations(id,name),categories(id,name),subcategories(id,name),event_content_sections(id,section_type,title,content,sort_order)')
@@ -199,6 +201,7 @@ export const HeadAdminApp: React.FC<HeadAdminAppProps> = ({ onLogout }) => {
           .eq('status', 'PENDING_HEAD_ADMIN')
           .order('created_at', { ascending: false }),
         supabase.from('categories').select('id, name').eq('is_active', true),
+        supabase.from('organizer_access_requests').select('id', { count: 'exact', head: true }).eq('status', 'PENDING'),
       ]);
 
       if (evtErr) throw evtErr;
@@ -207,6 +210,7 @@ export const HeadAdminApp: React.FC<HeadAdminAppProps> = ({ onLogout }) => {
       setEvents((evtData || []) as unknown as EventRow[]);
       setEditRequests((reqData || []) as unknown as EditRequestRow[]);
       if (catsData) setCategories(catsData);
+      if (typeof accessCount === 'number') setPendingAccessCount(accessCount);
     } catch (err: any) {
       setFeedback({ type: 'error', text: err?.message || 'Failed to load Head Admin queue.' });
     } finally {
@@ -376,6 +380,8 @@ export const HeadAdminApp: React.FC<HeadAdminAppProps> = ({ onLogout }) => {
       group: 'Main',
       items: [
         { id: 'dashboard', label: 'Dashboard', icon: 'dashboard', count: 0 },
+        { id: 'access-requests', label: 'Access Requests', icon: 'how_to_reg', count: pendingAccessCount },
+        { id: 'approved-organizers', label: 'Approved Organizers', icon: 'badge', count: 0 },
         { id: 'pending', label: 'Pending Approval', icon: 'approval', count: pendingEvents.length },
         { id: 'pending-changes', label: 'Event Change Approvals', icon: 'edit_note', count: editRequests.length },
       ],
@@ -388,23 +394,18 @@ export const HeadAdminApp: React.FC<HeadAdminAppProps> = ({ onLogout }) => {
         { id: 'old-events', label: 'Old Events', icon: 'history', count: oldEvents.length },
       ],
     },
-    {
-      group: 'Administration',
-      items: [
-        { id: 'admins', label: 'Manage Admins', icon: 'admin_panel_settings', count: 0 },
-      ],
-    },
   ];
 
   const getHeaderTitle = () => {
     switch (activeTab) {
       case 'dashboard': return 'Dashboard';
+      case 'access-requests': return 'Access Requests';
+      case 'approved-organizers': return 'Approved Organizers';
       case 'pending': return 'Pending Approval';
       case 'pending-changes': return 'Pending Event Changes Approvals';
       case 'published': return 'Currently Published';
       case 'cancelled': return 'Cancelled Events';
       case 'old-events': return 'Old Events';
-      case 'admins': return 'Manage Admins';
       default: return 'Head Admin';
     }
   };
@@ -1631,8 +1632,10 @@ export const HeadAdminApp: React.FC<HeadAdminAppProps> = ({ onLogout }) => {
             renderPublishedEventsView('published')
           ) : activeTab === 'cancelled' ? (
             renderPublishedEventsView('cancelled')
-          ) : activeTab === 'admins' ? (
-            <AdminsPanel />
+          ) : activeTab === 'access-requests' ? (
+            <AccessRequestsPanel onNavigateToApproved={() => setActiveTab('approved-organizers')} />
+          ) : activeTab === 'approved-organizers' ? (
+            <ApprovedOrganizersPanel />
           ) : (
             renderPublishedEventsView('old')
           )}

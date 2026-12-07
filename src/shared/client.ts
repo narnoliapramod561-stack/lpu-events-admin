@@ -885,6 +885,17 @@ export class LpuEventsClient {
     return this.supabase.rpc('list_head_admins');
   }
 
+  async manageSuperAdmins(action: 'ADD' | 'REVOKE', email: string): Promise<{ data: any; error: any }> {
+    return this.supabase.rpc('manage_super_admins', {
+      p_action: action,
+      p_email: email
+    });
+  }
+
+  async listSuperAdmins(): Promise<{ data: any; error: any }> {
+    return this.supabase.rpc('list_super_admins');
+  }
+
   async cancelEvent(id: string, reason: string): Promise<{ data: any; error: any }> {
     const res = await this.supabase.rpc('cancel_event', {
       p_event_id: id,

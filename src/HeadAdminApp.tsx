@@ -14,9 +14,10 @@ import { getEventImage, resolveDefaultEventImage } from './utils/images';
 import { ProgressiveImage } from './components/ProgressiveImage';
 import { StudentEventPreviewModal } from './components/superadmin/StudentEventPreviewModal';
 import { AdminEventCard, mergeEditRequestToEvent } from './components/common/AdminEventCard';
+import { AdminsPanel } from './components/headadmin/AdminsPanel';
 import { getStudentEventUrl, formatEventTimeRange } from '@lpu-events/shared';
 
-type HeadAdminTab = 'dashboard' | 'pending' | 'pending-changes' | 'published' | 'cancelled' | 'old-events';
+type HeadAdminTab = 'dashboard' | 'pending' | 'pending-changes' | 'published' | 'cancelled' | 'old-events' | 'admins';
 
 interface HeadAdminAppProps {
   onLogout?: () => void;
@@ -77,7 +78,7 @@ export const HeadAdminApp: React.FC<HeadAdminAppProps> = ({ onLogout }) => {
   const [activeTab, setActiveTabState] = useState<HeadAdminTab>(() => {
     try {
       const saved = sessionStorage.getItem('lpu_headadmin_active_tab') as HeadAdminTab | null;
-      if (saved && ['dashboard', 'pending', 'pending-changes', 'published', 'cancelled', 'old-events'].includes(saved)) {
+      if (saved && ['dashboard', 'pending', 'pending-changes', 'published', 'cancelled', 'old-events', 'admins'].includes(saved)) {
         return saved;
       }
     } catch {}
@@ -387,6 +388,12 @@ export const HeadAdminApp: React.FC<HeadAdminAppProps> = ({ onLogout }) => {
         { id: 'old-events', label: 'Old Events', icon: 'history', count: oldEvents.length },
       ],
     },
+    {
+      group: 'Administration',
+      items: [
+        { id: 'admins', label: 'Manage Admins', icon: 'admin_panel_settings', count: 0 },
+      ],
+    },
   ];
 
   const getHeaderTitle = () => {
@@ -397,6 +404,7 @@ export const HeadAdminApp: React.FC<HeadAdminAppProps> = ({ onLogout }) => {
       case 'published': return 'Currently Published';
       case 'cancelled': return 'Cancelled Events';
       case 'old-events': return 'Old Events';
+      case 'admins': return 'Manage Admins';
       default: return 'Head Admin';
     }
   };
@@ -1623,6 +1631,8 @@ export const HeadAdminApp: React.FC<HeadAdminAppProps> = ({ onLogout }) => {
             renderPublishedEventsView('published')
           ) : activeTab === 'cancelled' ? (
             renderPublishedEventsView('cancelled')
+          ) : activeTab === 'admins' ? (
+            <AdminsPanel />
           ) : (
             renderPublishedEventsView('old')
           )}

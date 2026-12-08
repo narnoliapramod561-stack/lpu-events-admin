@@ -31,59 +31,30 @@ export const ApprovedOrganizersPanel: React.FC = () => {
     let preAppsList: any[] = [];
 
     try {
-      // 1. Try querying organization_members joined with admin_users and organizations
-      const { data: members, error: mErr } = await supabase
-        .from('organization_members')
-        .select(`
-          id,
-          role,
-          is_active,
-          created_at,
-          admin_user_id,
-          organization_id,
-          admin_users (display_name, email),
-          organizations (name)
-        `)
-        .eq('role', 'ORGANIZER');
-
-      if (!mErr && Array.isArray(members)) {
-        orgsList = members.map((m: any) => ({
-          member_id: m.id,
-          admin_user_id: m.admin_user_id,
-          display_name: m.admin_users?.display_name || (m.admin_users?.email ? m.admin_users.email.split('@')[0] : 'Organizer'),
-          email: m.admin_users?.email || '',
-          organization_id: m.organization_id,
-          organization_name: m.organizations?.name || 'Organization',
-          role: m.role,
-          is_active: m.is_active,
-          granted_at: m.created_at,
-          type: 'ACTIVE_MEMBER'
+      const { data: rpcData, error: rpcErr } = await supabase.rpc('get_approved_organizers');
+      if (rpcErr) {
+        setError(rpcErr.message || 'Failed to load approved organizers.');
+      } else if (Array.isArray(rpcData)) {
+        orgsList = rpcData.map((o: any) => ({
+          ...o,
+          display_name: o.display_name || (o.email ? o.email.split('@')[0] : 'Organizer'),
+          organization_name: o.organization_name || 'Organization'
         }));
-      } else {
-        // Fallback to RPC
-        const { data: rpcData } = await supabase.rpc('get_approved_organizers');
-        if (Array.isArray(rpcData)) {
-          orgsList = rpcData;
-        }
+      } else if (rpcData && (rpcData as any).error) {
+        setError((rpcData as any).error);
       }
     } catch (err) {
       console.error('Error loading active members:', err);
     }
 
     try {
-      // 2. Query pre-approved organizers
-      const { data: preApps, error: pErr } = await supabase
-        .from('pre_approved_organizers')
-        .select('id, email, organization_id, organization_name, created_at')
-        .order('created_at', { ascending: false });
-
-      if (!pErr && Array.isArray(preApps)) {
-        preAppsList = preApps;
-      } else {
-        const { data: rpcPre } = await supabase.rpc('get_pre_approved_organizers');
-        if (Array.isArray(rpcPre)) {
-          preAppsList = rpcPre;
-        }
+      const { data: rpcPre, error: preErr } = await supabase.rpc('get_pre_approved_organizers');
+      if (preErr) {
+        setError((prev) => prev || preErr.message || 'Failed to load pre-approved organizers.');
+      } else if (Array.isArray(rpcPre)) {
+        preAppsList = rpcPre;
+      } else if (rpcPre && (rpcPre as any).error) {
+        setError((prev) => prev || (rpcPre as any).error);
       }
     } catch (err) {
       console.error('Error loading pre-approved:', err);

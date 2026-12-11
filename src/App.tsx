@@ -412,13 +412,19 @@ function MainApp() {
       {/* Global Fixed Admin Background Layer (only on pre-auth / login screen) */}
       {!user && (
         <div aria-hidden="true" className="campus-bg-fixed-layer">
-          <img
-            src="/admin-bg.png"
-            alt=""
-            fetchPriority="high"
-            decoding="async"
-            className="campus-bg-img-element"
-          />
+          <picture className="campus-bg-picture">
+            <source srcSet="/admin-bg.avif" type="image/avif" />
+            <source srcSet="/admin-bg.webp" type="image/webp" />
+            <img
+              src="/admin-bg.jpg"
+              alt=""
+              width={896}
+              height={1200}
+              fetchPriority="high"
+              decoding="sync"
+              className="campus-bg-img-element"
+            />
+          </picture>
           {/* Subtle Dark Mode Obsidian Tint */}
           <div className="absolute inset-0 hidden dark:block dark:bg-[#0e0e12]/60 pointer-events-none" />
           {/* Live 4-Edge Black Smoke Framing */}

@@ -1032,12 +1032,25 @@ html.dark body {
   pointer-events: none !important;
   z-index: 0 !important;
   overflow: hidden !important;
+  background-color: #09090b;
+  background-image: url("data:image/webp;base64,UklGRhYBAABXRUJQVlA4IAoBAADwBgCdASoYACAAPu1ur1KppiQiqAgBMB2JbACdMuukuaH8iKZu3rhvHfERvgHJePC/THdnGFx+Fu5XeZPy8xoAAP713E8SbOfcrhFa07A/OVGdeSOMXl6jXj0IGne6AfRKKkgjsju/ak2vFxo/tqF6Ui30c1oVvaTLvi1eiynvuPVzBT55ppVSOQA7+5/euw2o2X8j3BvYjPFm1In+sn907bbwlbMO9nP3HwgdVaTD64yVQZYV0wCsOTt6LP8XZ9M0LBuR7wysKKLDQi+AndOHojhwA1gRwqKBwi3RCpfn3shuS6QF7bWVSsZKrYt6J9USon2/vKBvOkDO6gIE2MASspp48eQBFMAAAA==");
+  background-size: 100% 100%;
+  background-position: center center;
+  background-repeat: no-repeat;
   transform: translate3d(0, 0, 0) !important;
   -webkit-transform: translate3d(0, 0, 0) !important;
   backface-visibility: hidden !important;
   -webkit-backface-visibility: hidden !important;
   contain: strict !important;
   will-change: transform !important;
+}
+
+.campus-bg-picture {
+  position: absolute !important;
+  inset: 0 !important;
+  width: 100% !important;
+  height: 100% !important;
+  display: block !important;
 }
 
 .campus-bg-img-element {

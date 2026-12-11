@@ -704,7 +704,7 @@ export const LoginView: React.FC<LoginViewProps> = ({ isExpiredSession = false }
       }}>
         <span>Are you a student?</span>
         <a
-          href="http://localhost:3000"
+          href="https://lpuevents.live"
           style={{
             color: '#a04100',
             fontWeight: 700,
